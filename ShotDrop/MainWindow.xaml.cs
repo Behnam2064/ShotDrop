@@ -7,8 +7,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using ShotDrop.Models;
-using System.Collections.ObjectModel;
+using Hardcodet.Wpf.TaskbarNotification;
+using ShotDrop.Tray;
+using System.Drawing;
 
 namespace ShotDrop;
 
@@ -25,6 +26,11 @@ public partial class MainWindow : Window
 
     private string? _tempImageFile;
 
+    private TaskbarIcon? _trayIcon;
+
+    private readonly TrayPopup _popup =
+        new();
+
     public MainWindow()
     {
         InitializeComponent();
@@ -36,6 +42,33 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
+    }
+
+    private void InitializeTray()
+    {
+        _trayIcon = new TaskbarIcon();
+
+        _trayIcon.Icon =
+            SystemIcons.Application;
+
+        _trayIcon.ToolTipText =
+            "ShotDrop";
+
+        _trayIcon.TrayLeftMouseUp +=
+            TrayIcon_TrayLeftMouseUp;
+    }
+
+    private void TrayIcon_TrayLeftMouseUp(
+    object sender,
+    RoutedEventArgs e)
+    {
+        if (_popup.IsVisible)
+        {
+            _popup.Hide();
+            return;
+        }
+
+        ShowPopup();
     }
 
     private void LoadDefaultFolders()
@@ -69,6 +102,11 @@ public partial class MainWindow : Window
         _clipboardMonitor = new ClipboardMonitor(this);
         _clipboardMonitor.ClipboardChanged += ClipboardMonitor_ClipboardChanged;
 
+
+        InitializeTray();
+
+        Hide();
+
         ReadClipboardImage();
     }
 
@@ -90,13 +128,23 @@ public partial class MainWindow : Window
             return;
 
         var image = Clipboard.GetImage();
-
+        
         if (image == null)
             return;
 
         _currentImage = image;
 
         PreviewImage.Source = image;
+
+        // popup
+        _popup.UpdateImage(image);
+
+        if (!_popup.IsVisible)
+        {
+            ShowPopup();
+        }
+        // popup
+
 
         _screenshots.Insert(0,
             new ScreenshotItem
@@ -172,6 +220,8 @@ public partial class MainWindow : Window
             PreviewImage,
             data,
             DragDropEffects.Copy);
+
+        _popup.Hide();
     }
 
     private string CreateTempImageFile()
@@ -225,6 +275,29 @@ public partial class MainWindow : Window
 
         encoder.Save(stream);
 
-        //StatusText.Text = fileName;
+        StatusText.Text = fileName;
+    }
+
+
+    private void ShowPopup()
+    {
+        _popup.Left =
+            SystemParameters.WorkArea.Width
+            - _popup.Width
+            - 20;
+
+        _popup.Top =
+            SystemParameters.WorkArea.Height
+            - _popup.Height
+            - 20;
+
+        if (!_popup.IsVisible)
+        {
+            _popup.Show();
+            _popup.Topmost = true;
+            _popup.Activate();
+        }
+
+        _popup.RestartAutoHide();
     }
 }

@@ -1,0 +1,82 @@
+﻿using System.IO;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace ShotDrop.Tray;
+
+public partial class TrayPopup : Window
+{
+    public BitmapSource? CurrentImage { get; set; }
+
+    private readonly DispatcherTimer _hideTimer;
+
+    public TrayPopup()
+    {
+        InitializeComponent();
+
+        _hideTimer = new DispatcherTimer();
+
+        _hideTimer.Interval =
+            TimeSpan.FromSeconds(10);
+
+        _hideTimer.Tick += (_, _) =>
+        {
+            _hideTimer.Stop();
+
+            Hide();
+        };
+
+        //Deactivated += (_, _) => Hide();
+    }
+
+    public void RestartAutoHide()
+    {
+        _hideTimer.Stop();
+        _hideTimer.Start();
+    }
+
+
+
+    public void UpdateImage(BitmapSource image)
+    {
+        CurrentImage = image;
+        PreviewImage.Source = image;
+    }
+
+    private void PreviewImage_MouseMove(
+        object sender,
+        MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        if (CurrentImage == null)
+            return;
+
+        var file =
+            Path.Combine(
+                Path.GetTempPath(),
+                $"ShotDrop_{Guid.NewGuid():N}.png");
+
+        var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(
+            BitmapFrame.Create(CurrentImage));
+
+        using (var stream = File.Create(file))
+        {
+            encoder.Save(stream);
+        }
+
+        var data = new DataObject(
+            DataFormats.FileDrop,
+            new[] { file });
+
+        DragDrop.DoDragDrop(
+            this,
+            data,
+            DragDropEffects.Copy);
+    }
+}
