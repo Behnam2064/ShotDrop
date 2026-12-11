@@ -3,6 +3,7 @@ using ShotDrop.Services;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using System.Windows.Input;
 
 namespace ShotDrop;
 
@@ -10,6 +11,8 @@ public partial class MainWindow : Window
 {
     private ClipboardMonitor? _clipboardMonitor;
     private BitmapSource? _currentImage;
+
+    private string? _tempImageFile;
 
     public MainWindow()
     {
@@ -82,5 +85,53 @@ public partial class MainWindow : Window
             File.Create(dialog.FileName);
 
         encoder.Save(stream);
+    }
+
+    private void PreviewImage_MouseMove(
+    object sender,
+    MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed)
+            return;
+
+        if (_currentImage == null)
+            return;
+
+        _tempImageFile = CreateTempImageFile();
+
+        var data = new DataObject(
+            DataFormats.FileDrop,
+            new[] { _tempImageFile });
+
+        DragDrop.DoDragDrop(
+            PreviewImage,
+            data,
+            DragDropEffects.Copy);
+    }
+
+    private string CreateTempImageFile()
+    {
+        if (_currentImage == null)
+            throw new InvalidOperationException();
+
+        var fileName =
+            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+
+        var filePath =
+            Path.Combine(
+                Path.GetTempPath(),
+                fileName);
+
+        var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(
+            BitmapFrame.Create(_currentImage));
+
+        using var stream =
+            File.Create(filePath);
+
+        encoder.Save(stream);
+
+        return filePath;
     }
 }

@@ -16,7 +16,8 @@
                 BorderThickness="1">
 
             <Image x:Name="PreviewImage"
-                   Stretch="Uniform" />
+                Stretch="Uniform"
+                MouseMove="PreviewImage_MouseMove"/>
         </Border>
 
         <StackPanel Grid.Row="1"
