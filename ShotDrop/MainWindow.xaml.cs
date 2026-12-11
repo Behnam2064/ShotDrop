@@ -10,7 +10,8 @@ using System.Windows.Media.Imaging;
 using Hardcodet.Wpf.TaskbarNotification;
 using ShotDrop.Tray;
 using System.Drawing;
-
+using static System.String;
+//using System.Windows.Forms;
 namespace ShotDrop;
 
 public partial class MainWindow : Window
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
 
     private readonly TrayPopup _popup =
         new();
+    private readonly AppSettings _settings;
 
     public MainWindow()
     {
@@ -38,7 +40,9 @@ public partial class MainWindow : Window
         FoldersList.ItemsSource = _folders;
         HistoryList.ItemsSource = _screenshots;
 
-        LoadDefaultFolders();
+        _settings = SettingsService.Load();
+
+        LoadFolders();
 
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
@@ -88,30 +92,89 @@ public partial class MainWindow : Window
         ShowPopup();
     }
 
-    private void LoadDefaultFolders()
+    private void LoadFolders()
     {
-        _folders.Add(new FavoriteFolder
-        {
-            Name = "Desktop",
-            Path = Environment.GetFolderPath(
-                Environment.SpecialFolder.Desktop)
-        });
+        _folders.Clear();
 
-        _folders.Add(new FavoriteFolder
+        foreach (var folder in _settings.FavoriteFolders)
         {
-            Name = "Documents",
-            Path = Environment.GetFolderPath(
-                Environment.SpecialFolder.MyDocuments)
-        });
+            _folders.Add(folder);
+        }
 
-        _folders.Add(new FavoriteFolder
+        if (_folders.Count == 0)
         {
-            Name = "Downloads",
-            Path = Path.Combine(
-                Environment.GetFolderPath(
-                    Environment.SpecialFolder.UserProfile),
-                "Downloads")
-        });
+            _folders.Add(new FavoriteFolder
+            {
+                Name = "Desktop",
+                Path = Environment.GetFolderPath(
+                    Environment.SpecialFolder.Desktop)
+            });
+
+            _folders.Add(new FavoriteFolder
+            {
+                Name = "Downloads",
+                Path = Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.UserProfile),
+                    "Downloads")
+            });
+
+            PersistFolders();
+        }
+    }
+
+    private void PersistFolders()
+    {
+        _settings.FavoriteFolders =
+            _folders.ToList();
+
+        SettingsService.Save(_settings);
+    }
+    private void AddFolder_Click(
+    object sender,
+    RoutedEventArgs e)
+    {
+        using var dialog =
+            new System.Windows.Forms.FolderBrowserDialog();
+
+        if (dialog.ShowDialog() !=
+            System.Windows.Forms.DialogResult.OK)
+        {
+            return;
+        }
+
+        var folder =
+            new FavoriteFolder
+            {
+                Name = Path.GetFileName(
+                    dialog.SelectedPath),
+
+                Path = dialog.SelectedPath
+            };
+
+        if (IsNullOrEmpty(folder.Name))
+        {
+            folder.Name = $"({folder.Path})";
+        }
+
+        _folders.Add(folder);
+
+        PersistFolders();
+    }
+
+    private void RemoveFolder_Click(
+    object sender,
+    RoutedEventArgs e)
+    {
+        if (FoldersList.SelectedItem
+            is not FavoriteFolder folder)
+        {
+            return;
+        }
+
+        _folders.Remove(folder);
+
+        PersistFolders();
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
