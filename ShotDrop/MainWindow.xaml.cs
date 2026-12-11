@@ -1,15 +1,16 @@
-﻿using Microsoft.Win32;
+﻿using Hardcodet.Wpf.TaskbarNotification;
+using Microsoft.Win32;
 using ShotDrop.Models;
 using ShotDrop.Services;
+using ShotDrop.Tray;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Drawing;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using Hardcodet.Wpf.TaskbarNotification;
-using ShotDrop.Tray;
-using System.Drawing;
 using static System.String;
 //using System.Windows.Forms;
 namespace ShotDrop;
@@ -48,6 +49,17 @@ public partial class MainWindow : Window
         Closed += MainWindow_Closed;
     }
 
+    private void ShowMainWindow()
+    {
+        Show();
+
+        WindowState = WindowState.Normal;
+
+        Activate();
+
+        BringIntoView();
+    }
+
     private void InitializeTray()
     {
         var menu = new ContextMenu();
@@ -56,6 +68,19 @@ public partial class MainWindow : Window
         {
             Header = "Exit"
         };
+
+        var openItem = new MenuItem
+        {
+            Header = "Open"
+        };
+
+        openItem.Click += (_, _) =>
+        {
+            ShowMainWindow();
+        };
+
+        menu.Items.Add(openItem);
+
 
         exitItem.Click += (_, _) =>
         {
@@ -75,8 +100,22 @@ public partial class MainWindow : Window
                 "ShotDrop"
         };
 
+        _trayIcon.TrayLeftMouseUp += (_, _) =>
+        {
+            ShowMainWindow();
+        };
+
         _trayIcon.TrayLeftMouseUp +=
             TrayIcon_TrayLeftMouseUp;
+    }
+
+
+    protected override void OnClosing(
+    CancelEventArgs e)
+    {
+        e.Cancel = true;
+
+        Hide();
     }
 
     private void TrayIcon_TrayLeftMouseUp(
