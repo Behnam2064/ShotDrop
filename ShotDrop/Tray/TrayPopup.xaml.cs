@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using ShotDrop.Models;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
@@ -11,6 +12,15 @@ public partial class TrayPopup : Window
     public BitmapSource? CurrentImage { get; set; }
 
     private readonly DispatcherTimer _hideTimer;
+
+    private BitmapSource? _currentImage;
+
+    public IEnumerable<FavoriteFolder>? FavoriteFolders
+    {
+        get => FoldersList.ItemsSource as IEnumerable<FavoriteFolder>;
+
+        set => FoldersList.ItemsSource = value;
+    }
 
     public TrayPopup()
     {
@@ -41,7 +51,10 @@ public partial class TrayPopup : Window
 
     public void UpdateImage(BitmapSource image)
     {
+        _currentImage = image;
+
         CurrentImage = image;
+
         PreviewImage.Source = image;
     }
 
@@ -78,5 +91,48 @@ public partial class TrayPopup : Window
             this,
             data,
             DragDropEffects.Copy);
+    }
+
+    private void FoldersList_DragOver(
+        object sender,
+        DragEventArgs e)
+    {
+        e.Effects = DragDropEffects.Copy;
+
+        e.Handled = true;
+    }
+
+    private void FoldersList_Drop(
+    object sender,
+    DragEventArgs e)
+    {
+        if (_currentImage == null)
+            return;
+
+        if (FoldersList.SelectedItem
+            is not FavoriteFolder folder)
+        {
+            return;
+        }
+
+        var fileName =
+            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+
+        var filePath =
+            Path.Combine(
+                folder.Path,
+                fileName);
+
+        var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(
+            BitmapFrame.Create(_currentImage));
+
+        using var stream =
+            File.Create(filePath);
+
+        encoder.Save(stream);
+
+        Hide();
     }
 }

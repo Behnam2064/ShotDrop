@@ -17,12 +17,23 @@
 
         <Grid Margin="10">
 
+            <Grid.RowDefinitions>
+                <RowDefinition Height="120"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
             <Image x:Name="PreviewImage"
                    Stretch="Uniform"
-                   MouseMove="PreviewImage_MouseMove"/>
+                    MouseMove="PreviewImage_MouseMove"
+                   Margin="0,0,0,10"/>
+            
+            <ListBox Grid.Row="1"
+                     x:Name="FoldersList"                     
+                     AllowDrop="True"
+                     Drop="FoldersList_Drop"
+                     DragOver="FoldersList_DragOver"/>
 
         </Grid>
-
     </Border>
 
 </Window>

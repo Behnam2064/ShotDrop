@@ -34,12 +34,13 @@ public partial class MainWindow : Window
         new();
     private readonly AppSettings _settings;
 
+
     public MainWindow()
     {
         InitializeComponent();
-
         FoldersList.ItemsSource = _folders;
         HistoryList.ItemsSource = _screenshots;
+        _popup.FavoriteFolders = _folders;
 
         _settings = SettingsService.Load();
 
@@ -100,7 +101,7 @@ public partial class MainWindow : Window
                 "ShotDrop"
         };
 
-        _trayIcon.TrayLeftMouseUp += (_, _) =>
+        _trayIcon.TrayMouseDoubleClick += (_, _) =>
         {
             ShowMainWindow();
         };
