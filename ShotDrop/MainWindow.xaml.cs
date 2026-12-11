@@ -7,6 +7,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using ShotDrop.Models;
+using System.Collections.ObjectModel;
+
 namespace ShotDrop;
 
 public partial class MainWindow : Window
@@ -17,16 +20,48 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ScreenshotItem>
     _screenshots = [];
 
+    private readonly ObservableCollection<FavoriteFolder>
+    _folders = [];
+
     private string? _tempImageFile;
 
     public MainWindow()
     {
         InitializeComponent();
 
+        FoldersList.ItemsSource = _folders;
         HistoryList.ItemsSource = _screenshots;
+
+        LoadDefaultFolders();
 
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
+    }
+
+    private void LoadDefaultFolders()
+    {
+        _folders.Add(new FavoriteFolder
+        {
+            Name = "Desktop",
+            Path = Environment.GetFolderPath(
+                Environment.SpecialFolder.Desktop)
+        });
+
+        _folders.Add(new FavoriteFolder
+        {
+            Name = "Documents",
+            Path = Environment.GetFolderPath(
+                Environment.SpecialFolder.MyDocuments)
+        });
+
+        _folders.Add(new FavoriteFolder
+        {
+            Name = "Downloads",
+            Path = Path.Combine(
+                Environment.GetFolderPath(
+                    Environment.SpecialFolder.UserProfile),
+                "Downloads")
+        });
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -163,5 +198,33 @@ public partial class MainWindow : Window
         encoder.Save(stream);
 
         return filePath;
+    }
+
+    private void SaveToFolder_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_currentImage == null)
+            return;
+
+        if (FoldersList.SelectedItem is not FavoriteFolder folder)
+            return;
+
+        var fileName =
+            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+
+        var filePath =
+            Path.Combine(folder.Path, fileName);
+
+        var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(
+            BitmapFrame.Create(_currentImage));
+
+        using var stream = File.Create(filePath);
+
+        encoder.Save(stream);
+
+        //StatusText.Text = fileName;
     }
 }
