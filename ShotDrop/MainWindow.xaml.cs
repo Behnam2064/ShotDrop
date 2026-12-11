@@ -46,13 +46,30 @@ public partial class MainWindow : Window
 
     private void InitializeTray()
     {
-        _trayIcon = new TaskbarIcon();
+        var menu = new ContextMenu();
 
-        _trayIcon.Icon =
-            SystemIcons.Application;
+        var exitItem = new MenuItem
+        {
+            Header = "Exit"
+        };
 
-        _trayIcon.ToolTipText =
-            "ShotDrop";
+        exitItem.Click += (_, _) =>
+        {
+            Application.Current.Shutdown();
+        };
+
+        menu.Items.Add(exitItem);
+
+        _trayIcon = new TaskbarIcon
+        {
+            ContextMenu = menu,
+
+            Icon =
+                SystemIcons.Application,
+
+            ToolTipText =
+                "ShotDrop"
+        };
 
         _trayIcon.TrayLeftMouseUp +=
             TrayIcon_TrayLeftMouseUp;
@@ -99,6 +116,8 @@ public partial class MainWindow : Window
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        TempFileService.Cleanup();
+
         _clipboardMonitor = new ClipboardMonitor(this);
         _clipboardMonitor.ClipboardChanged += ClipboardMonitor_ClipboardChanged;
 
@@ -113,6 +132,8 @@ public partial class MainWindow : Window
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _clipboardMonitor?.Dispose();
+
+        _trayIcon?.Dispose();
     }
 
     private void ClipboardMonitor_ClipboardChanged(
@@ -133,6 +154,8 @@ public partial class MainWindow : Window
             return;
 
         _currentImage = image;
+
+        AppDataService.SaveLatest(image);
 
         PreviewImage.Source = image;
 
