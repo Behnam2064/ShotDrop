@@ -1,10 +1,12 @@
 ﻿using Microsoft.Win32;
+using ShotDrop.Models;
 using ShotDrop.Services;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
-using System.Windows.Media.Imaging;
+using System.Windows.Controls;
 using System.Windows.Input;
-
+using System.Windows.Media.Imaging;
 namespace ShotDrop;
 
 public partial class MainWindow : Window
@@ -12,11 +14,16 @@ public partial class MainWindow : Window
     private ClipboardMonitor? _clipboardMonitor;
     private BitmapSource? _currentImage;
 
+    private readonly ObservableCollection<ScreenshotItem>
+    _screenshots = [];
+
     private string? _tempImageFile;
 
     public MainWindow()
     {
         InitializeComponent();
+
+        HistoryList.ItemsSource = _screenshots;
 
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
@@ -56,8 +63,19 @@ public partial class MainWindow : Window
 
         PreviewImage.Source = image;
 
-        StatusText.Text =
-            $"Screenshot detected {DateTime.Now:HH:mm:ss}";
+        _screenshots.Insert(0,
+            new ScreenshotItem
+            {
+                Image = image
+            });
+
+        while (_screenshots.Count > 10)
+        {
+            _screenshots.RemoveAt(
+                _screenshots.Count - 1);
+        }
+
+        HistoryList.SelectedIndex = 0;
     }
 
     private void SaveButton_Click(
@@ -85,6 +103,18 @@ public partial class MainWindow : Window
             File.Create(dialog.FileName);
 
         encoder.Save(stream);
+    }
+
+    private void HistoryList_SelectionChanged(
+    object sender,
+    SelectionChangedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is not ScreenshotItem item)
+            return;
+
+        _currentImage = item.Image;
+
+        PreviewImage.Source = item.Image;
     }
 
     private void PreviewImage_MouseMove(
