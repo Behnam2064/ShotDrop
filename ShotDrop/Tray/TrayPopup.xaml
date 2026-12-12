@@ -19,11 +19,20 @@
             CornerRadius="5">
 
         <Grid Margin="10">
-
+            
             <Grid.RowDefinitions>
+                <RowDefinition Height="180"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="120"/>
-                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
+
+            <GroupBox Grid.Row="2"
+                Header="Recent">
+
+                <ListBox x:Name="RecentFilesList"
+                    MouseDoubleClick="RecentFilesList_MouseDoubleClick"/>
+
+            </GroupBox>
 
             <Image x:Name="PreviewImage"
                    MouseMove="PreviewImage_MouseMove"

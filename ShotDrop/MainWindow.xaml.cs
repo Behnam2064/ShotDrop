@@ -11,6 +11,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using static System.String;
@@ -45,6 +46,7 @@ public partial class MainWindow : Window
         _popup.FavoriteFolders = _folders;
 
         _settings = SettingsService.Load();
+        _popup.Settings = _settings;
         LoadFolders();
 
         Loaded += MainWindow_Loaded;

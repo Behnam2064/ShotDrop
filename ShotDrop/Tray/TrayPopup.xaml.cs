@@ -1,6 +1,9 @@
 ﻿using ShotDrop.Models;
 using ShotDrop.Models;
+using ShotDrop.Services;
+using System.Diagnostics;
 using System.IO;
+using System.Runtime;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,6 +26,16 @@ public partial class TrayPopup : Window
         set => FoldersList.ItemsSource = value;
     }
 
+    public IEnumerable<RecentFile>? RecentFiles
+    {
+        get => RecentFilesList.ItemsSource
+            as IEnumerable<RecentFile>;
+
+        set => RecentFilesList.ItemsSource = value;
+    }
+
+    public AppSettings? Settings { get; set; }
+
     public TrayPopup()
     {
         
@@ -43,6 +56,18 @@ public partial class TrayPopup : Window
         //Deactivated += (_, _) => Hide();
     }
 
+
+    private void RefreshRecentFiles()
+    {
+        var settings =
+            SettingsService.Load();
+
+        RecentFilesList.ItemsSource = null;
+
+        RecentFilesList.ItemsSource =
+            settings.RecentFiles;
+    }
+
     public void RestartAutoHide()
     {
         _hideTimer.Stop();
@@ -60,9 +85,31 @@ public partial class TrayPopup : Window
         PreviewImage.Source = image;
     }
 
-    private void PreviewImage_MouseMove(
-        object sender,
-        MouseEventArgs e)
+    private void RecentFilesList_MouseDoubleClick(
+    object sender,
+    MouseButtonEventArgs e)
+    {
+        if (RecentFilesList.SelectedItem
+            is not RecentFile file)
+        {
+            return;
+        }
+
+        if (!File.Exists(file.FullPath))
+        {
+
+            return;
+        }
+
+        Process.Start(
+            new ProcessStartInfo
+            {
+                FileName = file.FullPath,
+                UseShellExecute = true
+            });
+    }
+
+    private void PreviewImage_MouseMove(object sender,MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed)
             return;
@@ -74,15 +121,15 @@ public partial class TrayPopup : Window
             Path.Combine(
                 Path.GetTempPath(),
                 $"ShotDrop_{Guid.NewGuid():N}.png");
+         
+         var encoder = new PngBitmapEncoder();
 
-        var encoder = new PngBitmapEncoder();
-
-        encoder.Frames.Add(
-            BitmapFrame.Create(CurrentImage));
+         encoder.Frames.Add(
+             BitmapFrame.Create(CurrentImage));
 
         using (var stream = File.Create(file))
-        {
-            encoder.Save(stream);
+         {
+             encoder.Save(stream);
         }
 
         var data = new DataObject(
@@ -117,23 +164,7 @@ public partial class TrayPopup : Window
             return;
         }
 
-        var fileName =
-            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
-
-        var filePath =
-            Path.Combine(
-                folder.Path,
-                fileName);
-
-        var encoder = new PngBitmapEncoder();
-
-        encoder.Frames.Add(
-            BitmapFrame.Create(_currentImage));
-
-        using var stream =
-            File.Create(filePath);
-
-        encoder.Save(stream);
+        SaveToFolder(folder);
 
         Hide();
     }
@@ -211,11 +242,11 @@ public partial class TrayPopup : Window
         Hide();
     }
 
-    private void SaveToFolder(
+    private string SaveToFolder(
     FavoriteFolder folder)
     {
         if (_currentImage == null)
-            return;
+            return string.Empty;
 
         var fileName =
             $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
@@ -235,5 +266,20 @@ public partial class TrayPopup : Window
             File.Create(filePath);
 
         encoder.Save(stream);
+
+        RecentFilesService.AddFile(
+            Settings,
+            new RecentFile
+            {
+                FileName = fileName,
+                FullPath = filePath,
+                CreatedAt = DateTime.Now
+            });
+
+        RefreshRecentFiles();
+
+        return filePath;
     }
+
+ 
 }
