@@ -5,8 +5,10 @@ using ShotDrop.Services;
 using ShotDrop.Tray;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -43,7 +45,6 @@ public partial class MainWindow : Window
         _popup.FavoriteFolders = _folders;
 
         _settings = SettingsService.Load();
-
         LoadFolders();
 
         Loaded += MainWindow_Loaded;
@@ -101,6 +102,9 @@ public partial class MainWindow : Window
                 "ShotDrop"
         };
 
+
+        _trayIcon.Icon = System.Drawing.Icon.ExtractAssociatedIcon(GetMyBinDirectory());
+        
         _trayIcon.TrayMouseDoubleClick += (_, _) =>
         {
             ShowMainWindow();
@@ -109,7 +113,10 @@ public partial class MainWindow : Window
         _trayIcon.TrayLeftMouseUp +=
             TrayIcon_TrayLeftMouseUp;
     }
-
+    public static string GetMyBinDirectory()
+    {
+        return Assembly.GetExecutingAssembly().Location;
+    }
 
     protected override void OnClosing(
     CancelEventArgs e)
