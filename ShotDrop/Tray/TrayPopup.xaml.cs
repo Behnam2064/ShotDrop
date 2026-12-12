@@ -53,9 +53,34 @@ public partial class TrayPopup : Window
             Hide();
         };
 
+        PreviewKeyDown += TrayPopup_PreviewKeyDown;
+
         //Deactivated += (_, _) => Hide();
     }
 
+    public void RefreshFolders()
+    {
+        FoldersList.Items.Refresh();
+    }
+
+    private void TrayPopup_PreviewKeyDown(
+        object sender,
+        KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers ==
+            ModifierKeys.Control &&
+            e.Key == Key.S)
+        {
+            SaveToDefaultFolder();
+
+            e.Handled = true;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            Hide();
+        }
+    }
 
     private void RefreshRecentFiles()
     {
@@ -281,5 +306,21 @@ public partial class TrayPopup : Window
         return filePath;
     }
 
- 
+    private FavoriteFolder? GetDefaultFolder()
+    {
+        return FavoriteFolders?
+            .FirstOrDefault(x => x.IsDefault);
+    }
+
+    private void SaveToDefaultFolder()
+    {
+        var folder = GetDefaultFolder();
+
+        if (folder == null)
+            return;
+
+        SaveToFolder(folder);
+
+        Hide();
+    }
 }

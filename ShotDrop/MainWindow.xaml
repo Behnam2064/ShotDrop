@@ -7,6 +7,10 @@
         Width="1200"
         Height="700">
 
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    </Window.Resources>
+    
     <Grid Margin="10">
 
         <Grid.ColumnDefinitions>
@@ -26,12 +30,18 @@
 
         <DockPanel Grid.Column="0"
                    Margin="0,0,10,0">
-
+            
             <Button DockPanel.Dock="Bottom"
-                    Height="40"
+                    Height="35"
                     Margin="0,10,0,0"
                     Content="Save To Selected Folder"
                     Click="SaveToFolder_Click"/>
+
+            <Button DockPanel.Dock="Bottom"
+                    Content="Set As Default"
+                    Height="35"
+                    Margin="0,5,0,0"
+                    Click="SetDefaultFolder_Click"/>
             
             <Button DockPanel.Dock="Bottom"
                     Content="Add Folder"
@@ -45,8 +55,27 @@
                     Margin="0,5,0,0"
                     Click="RemoveFolder_Click"/>
 
+
             <ListBox x:Name="FoldersList"
-                     DisplayMemberPath="Name"/>
+                     >
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+
+                            <TextBlock Text="📁 "/>
+
+                            <TextBlock Text="{Binding Name}"/>
+
+                            <TextBlock Margin="5,0,0,0" Text="⭐" 
+                             Visibility="{Binding IsDefault, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                        </StackPanel>
+
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+
 
         </DockPanel>
 

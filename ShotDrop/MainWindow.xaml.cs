@@ -53,6 +53,29 @@ public partial class MainWindow : Window
         Closed += MainWindow_Closed;
     }
 
+    private void SetDefaultFolder_Click(
+    object sender,
+    RoutedEventArgs e)
+    {
+        if (FoldersList.SelectedItem
+            is not FavoriteFolder selected)
+        {
+            return;
+        }
+
+        foreach (var folder in _folders)
+        {
+            folder.IsDefault = false;
+        }
+
+        selected.IsDefault = true;
+
+        FoldersList.Items.Refresh();
+
+        PersistFolders();
+
+    }
+
     private void ShowMainWindow()
     {
         Show();
@@ -179,6 +202,8 @@ public partial class MainWindow : Window
             _folders.ToList();
 
         SettingsService.Save(_settings);
+
+        _popup.RefreshFolders();
     }
     private void AddFolder_Click(
     object sender,
@@ -432,6 +457,7 @@ public partial class MainWindow : Window
             _popup.Show();
             _popup.Topmost = true;
             _popup.Activate();
+            _popup.Focus();
         }
 
         _popup.RestartAutoHide();
