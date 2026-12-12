@@ -252,8 +252,24 @@ public partial class MainWindow : Window
         PersistFolders();
     }
 
+    private void StartupCheckBox_Checked(
+    object sender,
+    RoutedEventArgs e)
+    {
+        StartupService.Enable();
+    }
+
+    private void StartupCheckBox_Unchecked(
+    object sender,
+    RoutedEventArgs e)
+    {
+        StartupService.Disable();
+    }
+
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        StartupCheckBox.IsChecked = StartupService.IsEnabled();
+
         TempFileService.Cleanup();
 
         _clipboardMonitor = new ClipboardMonitor(this);
