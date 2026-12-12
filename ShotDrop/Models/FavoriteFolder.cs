@@ -6,6 +6,8 @@ public sealed class FavoriteFolder : INotifyPropertyChanged
 {
     private bool _isDragOver;
 
+    public bool IsDefault { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public string Path { get; set; } = string.Empty;

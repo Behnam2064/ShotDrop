@@ -25,6 +25,7 @@ public partial class TrayPopup : Window
 
     public TrayPopup()
     {
+        
         InitializeComponent();
 
         _hideTimer = new DispatcherTimer();
@@ -181,6 +182,41 @@ public partial class TrayPopup : Window
             return;
         }
 
+        SaveToFolder(folder);
+
+        Hide();
+    }
+
+    private void Folder_MouseLeftButtonDown(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 2)
+            return;
+
+        if (_currentImage == null)
+            return;
+
+        if (sender is not Border border)
+            return;
+
+        if (border.DataContext
+            is not FavoriteFolder folder)
+        {
+            return;
+        }
+
+        SaveToFolder(folder);
+
+        Hide();
+    }
+
+    private void SaveToFolder(
+    FavoriteFolder folder)
+    {
+        if (_currentImage == null)
+            return;
+
         var fileName =
             $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
 
@@ -199,7 +235,5 @@ public partial class TrayPopup : Window
             File.Create(filePath);
 
         encoder.Save(stream);
-
-        Hide();
     }
 }

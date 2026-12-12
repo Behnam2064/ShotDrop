@@ -9,6 +9,9 @@
         ResizeMode="NoResize"
         Topmost="True"
         Title="ShotDrop">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    </Window.Resources>
 
     <Border BorderBrush="Gray"
             BorderThickness="1"
@@ -40,11 +43,22 @@
                                 BorderThickness="1"
                                 CornerRadius="4"
                                 AllowDrop="True"
+                                MouseLeftButtonDown="Folder_MouseLeftButtonDown"
                                 DragEnter="Folder_DragEnter"
                                 DragLeave="Folder_DragLeave"
                                 Drop="Folder_Drop">
 
-                            <TextBlock Text="{Binding Name}" />
+                            <StackPanel Orientation="Horizontal">
+
+                                <TextBlock Text="📁 " FontSize="14"/>
+
+                                <TextBlock Text="{Binding Name}"/>
+
+                                <TextBlock Margin="5,0,0,0" Text="⭐" 
+                                           Visibility="{Binding IsDefault, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                            </StackPanel>
+                            <!--<TextBlock Text="{Binding Name}" />-->
 
                         </Border>
 

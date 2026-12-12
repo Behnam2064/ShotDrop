@@ -152,6 +152,7 @@ public partial class MainWindow : Window
         {
             _folders.Add(new FavoriteFolder
             {
+                IsDefault = true,
                 Name = "Desktop",
                 Path = Environment.GetFolderPath(
                     Environment.SpecialFolder.Desktop)
