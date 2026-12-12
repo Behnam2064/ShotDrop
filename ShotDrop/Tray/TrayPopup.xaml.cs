@@ -1,10 +1,11 @@
 ﻿using ShotDrop.Models;
+using ShotDrop.Models;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-
 namespace ShotDrop.Tray;
 
 public partial class TrayPopup : Window
@@ -124,6 +125,72 @@ public partial class TrayPopup : Window
                 fileName);
 
         var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(
+            BitmapFrame.Create(_currentImage));
+
+        using var stream =
+            File.Create(filePath);
+
+        encoder.Save(stream);
+
+        Hide();
+    }
+
+    private void Folder_DragEnter(
+    object sender,
+    DragEventArgs e)
+    {
+        if (sender is Border border)
+        {
+            border.BorderBrush =
+                System.Windows.Media.Brushes.DodgerBlue;
+
+            border.BorderThickness =
+                new Thickness(2);
+        }
+    }
+
+    private void Folder_DragLeave(
+    object sender,
+    DragEventArgs e)
+    {
+        if (sender is Border border)
+        {
+            border.BorderBrush =
+                System.Windows.Media.Brushes.LightGray;
+
+            border.BorderThickness =
+                new Thickness(1);
+        }
+    }
+
+    private void Folder_Drop(
+    object sender,
+    DragEventArgs e)
+    {
+        if (_currentImage == null)
+            return;
+
+        if (sender is not Border border)
+            return;
+
+        if (border.DataContext
+            is not FavoriteFolder folder)
+        {
+            return;
+        }
+
+        var fileName =
+            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+
+        var filePath =
+            Path.Combine(
+                folder.Path,
+                fileName);
+
+        var encoder =
+            new PngBitmapEncoder();
 
         encoder.Frames.Add(
             BitmapFrame.Create(_currentImage));
