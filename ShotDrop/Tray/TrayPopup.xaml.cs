@@ -36,6 +36,9 @@ public partial class TrayPopup : Window
 
     public AppSettings? Settings { get; set; }
 
+    private readonly DispatcherTimer _toastTimer =
+    new();
+
     public TrayPopup()
     {
         
@@ -56,6 +59,29 @@ public partial class TrayPopup : Window
         PreviewKeyDown += TrayPopup_PreviewKeyDown;
 
         //Deactivated += (_, _) => Hide();
+
+        _toastTimer.Interval =
+    TimeSpan.FromSeconds(2);
+
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+
+            ToastText.Visibility =
+                Visibility.Collapsed;
+        };
+    }
+
+    private void ShowToast(string message)
+    {
+        ToastText.Text =
+            message;
+
+        ToastText.Visibility =
+            Visibility.Visible;
+
+        _toastTimer.Stop();
+        _toastTimer.Start();
     }
 
     public void RefreshFolders()
@@ -303,6 +329,8 @@ public partial class TrayPopup : Window
 
         RefreshRecentFiles();
 
+        ShowToast($"Saved to {folder.Name}");
+
         return filePath;
     }
 
@@ -322,5 +350,27 @@ public partial class TrayPopup : Window
         SaveToFolder(folder);
 
         Hide();
+    }
+
+    private void Folder_MouseLeftButtonUp(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        if (_currentImage == null)
+            return;
+
+        if (sender is not Border border)
+            return;
+
+        if (border.DataContext
+            is not FavoriteFolder folder)
+        {
+            return;
+        }
+
+        SaveToFolder(folder);
+
+        ShowToast(
+            $"Saved to {folder.Name}");
     }
 }
