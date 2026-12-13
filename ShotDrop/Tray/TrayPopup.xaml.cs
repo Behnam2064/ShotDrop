@@ -193,10 +193,15 @@ public partial class TrayPopup : Window
             DataFormats.FileDrop,
             new[] { file });
 
-        DragDrop.DoDragDrop(
+        var effect = DragDrop.DoDragDrop(
             this,
             data,
             DragDropEffects.Copy);
+
+        if (effect != DragDropEffects.None)
+        {
+            RemoveCurrentScreenshot();
+        }
     }
 
     private void FoldersList_DragOver(
