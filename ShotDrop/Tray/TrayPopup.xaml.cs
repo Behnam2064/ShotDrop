@@ -166,6 +166,13 @@ public partial class TrayPopup : Window
             });
     }
 
+    private string GetNewName()
+    {
+        var fileName =
+            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+        return fileName;
+    }
+
     private void PreviewImage_MouseMove(object sender,MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed)
@@ -177,7 +184,7 @@ public partial class TrayPopup : Window
         var file =
             Path.Combine(
                 Path.GetTempPath(),
-                $"ShotDrop_{Guid.NewGuid():N}.png");
+                GetNewName());
          
          var encoder = new PngBitmapEncoder();
 
@@ -311,7 +318,7 @@ public partial class TrayPopup : Window
             return;
 
         var fileName =
-            $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+            GetNewName();
 
         var filePath =
             Path.Combine(
