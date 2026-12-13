@@ -1,6 +1,7 @@
 ﻿using ShotDrop.Models;
 using ShotDrop.Models;
 using ShotDrop.Services;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime;
@@ -38,6 +39,11 @@ public partial class TrayPopup : Window
 
     private readonly DispatcherTimer _toastTimer =
     new();
+
+    public ObservableCollection<ScreenshotItem>
+    Screenshots
+    { get; set; }
+        = [];
 
     public TrayPopup()
     {
@@ -293,11 +299,11 @@ public partial class TrayPopup : Window
         Hide();
     }
 
-    private string SaveToFolder(
+    private void SaveToFolder(
     FavoriteFolder folder)
     {
         if (_currentImage == null)
-            return string.Empty;
+            return;
 
         var fileName =
             $"ShotDrop_{DateTime.Now:yyyyMMdd_HHmmss}.png";
@@ -331,7 +337,26 @@ public partial class TrayPopup : Window
 
         ShowToast($"Saved to {folder.Name}");
 
-        return filePath;
+        var item =
+    Screenshots.FirstOrDefault(
+        x => x.Image == _currentImage);
+
+        if (item != null)
+        {
+            Screenshots.Remove(item);
+        }
+
+        if (Screenshots.Count > 0)
+        {
+            var latest =
+                Screenshots[0];
+
+            PreviewImage.Source =
+                latest.Image;
+
+            _currentImage =
+                latest.Image;
+        }
     }
 
     private FavoriteFolder? GetDefaultFolder()
@@ -372,5 +397,28 @@ public partial class TrayPopup : Window
 
         ShowToast(
             $"Saved to {folder.Name}");
+    }
+
+    public void BindData()
+    {
+        QueueList.ItemsSource =
+            Screenshots;
+    }
+
+    private void QueueList_SelectionChanged(
+    object sender,
+    SelectionChangedEventArgs e)
+    {
+        if (QueueList.SelectedItem
+            is not ScreenshotItem item)
+        {
+            return;
+        }
+
+        _currentImage =
+            item.Image;
+
+        PreviewImage.Source =
+            item.Image;
     }
 }

@@ -37,13 +37,14 @@ public partial class MainWindow : Window
         new();
     private readonly AppSettings _settings;
 
-
     public MainWindow()
     {
         InitializeComponent();
         FoldersList.ItemsSource = _folders;
         HistoryList.ItemsSource = _screenshots;
         _popup.FavoriteFolders = _folders;
+        _popup.Screenshots =_screenshots;
+        _popup.BindData();
 
         _settings = SettingsService.Load();
         _popup.Settings = _settings;
