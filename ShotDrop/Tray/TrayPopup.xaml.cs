@@ -335,28 +335,11 @@ public partial class TrayPopup : Window
 
         RefreshRecentFiles();
 
+        RemoveCurrentScreenshot();
+
         ShowToast($"Saved to {folder.Name}");
 
-        var item =
-    Screenshots.FirstOrDefault(
-        x => x.Image == _currentImage);
 
-        if (item != null)
-        {
-            Screenshots.Remove(item);
-        }
-
-        if (Screenshots.Count > 0)
-        {
-            var latest =
-                Screenshots[0];
-
-            PreviewImage.Source =
-                latest.Image;
-
-            _currentImage =
-                latest.Image;
-        }
     }
 
     private FavoriteFolder? GetDefaultFolder()
@@ -421,4 +404,48 @@ public partial class TrayPopup : Window
         PreviewImage.Source =
             item.Image;
     }
+
+    private void RemoveCurrentScreenshot()
+    {
+        if (_currentImage == null)
+            return;
+
+        var item =
+            Screenshots.FirstOrDefault(
+                x => ReferenceEquals(
+                    x.Image,
+                    _currentImage));
+
+        if (item == null)
+            return;
+
+        Screenshots.Remove(item);
+
+        ShowNextScreenshot();
+    }
+
+    public void ShowNextScreenshot()
+    {
+        if (Screenshots.Count == 0)
+        {
+            _currentImage = null;
+
+            PreviewImage.Source = null;
+
+            return;
+        }
+
+        var next = Screenshots[0];
+
+        _currentImage =
+            next.Image;
+
+        PreviewImage.Source =
+            next.Image;
+
+        QueueList.SelectedItem =
+            next;
+    }
+
+
 }

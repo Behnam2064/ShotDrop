@@ -330,6 +330,8 @@ public partial class MainWindow : Window
                 Image = image
             });
 
+        _popup.ShowNextScreenshot();
+
         while (_screenshots.Count > 10)
         {
             _screenshots.RemoveAt(

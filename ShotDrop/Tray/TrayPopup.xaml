@@ -117,7 +117,7 @@
                       Margin="0,0,0,5">
 
                 <ListBox x:Name="QueueList"
-                         DisplayMemberPath="CreatedAt"
+                         DisplayMemberPath="DisplayName"
                          SelectionChanged="QueueList_SelectionChanged"/>
 
             </GroupBox>

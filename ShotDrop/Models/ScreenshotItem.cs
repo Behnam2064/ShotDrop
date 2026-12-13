@@ -9,4 +9,7 @@ public sealed class ScreenshotItem
     public DateTime CreatedAt { get; } = DateTime.Now;
 
     public BitmapSource Image { get; set; } = null!;
+
+    public string DisplayName =>
+        CreatedAt.ToString("HH:mm:ss");
 }
