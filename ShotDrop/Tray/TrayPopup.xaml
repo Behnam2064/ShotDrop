@@ -5,7 +5,8 @@
         Height="650"
         WindowStartupLocation="Manual"
         ShowInTaskbar="False"
-        WindowStyle="None"
+        WindowStyle="ToolWindow"
+        Closing="Window_Closing"
         ResizeMode="NoResize"
         Topmost="True"
         Title="ShotDrop">
