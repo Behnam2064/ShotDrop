@@ -43,7 +43,7 @@ public partial class MainWindow : Window
         FoldersList.ItemsSource = _folders;
         HistoryList.ItemsSource = _screenshots;
         _popup.FavoriteFolders = _folders;
-        _popup.Screenshots =_screenshots;
+        _popup.Screenshots = _screenshots;
         _popup.BindData();
 
         _settings = SettingsService.Load();
@@ -130,7 +130,7 @@ public partial class MainWindow : Window
 
 
         _trayIcon.Icon = System.Drawing.Icon.ExtractAssociatedIcon(GetMyBinDirectory());
-        
+
         _trayIcon.TrayMouseDoubleClick += (_, _) =>
         {
             ShowMainWindow();
@@ -304,7 +304,7 @@ public partial class MainWindow : Window
             return;
 
         var image = Clipboard.GetImage();
-        
+
         if (image == null)
             return;
 
@@ -461,15 +461,17 @@ public partial class MainWindow : Window
 
     private void ShowPopup()
     {
+        //System tray
         _popup.Left =
             SystemParameters.WorkArea.Width
             - _popup.Width
             - 20;
-
-        _popup.Top =
+        _popup.Top = 20;
+        /*_popup.Top =
             SystemParameters.WorkArea.Height
             - _popup.Height
-            - 20;
+            - 20;*/
+
 
         if (!_popup.IsVisible)
         {
