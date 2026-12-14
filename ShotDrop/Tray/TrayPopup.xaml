@@ -129,7 +129,13 @@
                       Header="Recent">
 
                 <ListBox x:Name="RecentFilesList"
-                         MouseDoubleClick="RecentFilesList_MouseDoubleClick"/>
+                         MouseDoubleClick="RecentFilesList_MouseDoubleClick">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" ToolTip="{Binding FullPath, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
 
             </GroupBox>
 
