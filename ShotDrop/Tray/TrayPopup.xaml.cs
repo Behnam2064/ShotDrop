@@ -1,10 +1,8 @@
 ﻿using ShotDrop.Models;
-using ShotDrop.Models;
 using ShotDrop.Services;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -76,6 +74,8 @@ public partial class TrayPopup : Window
             ToastText.Visibility =
                 Visibility.Collapsed;
         };
+
+        RefreshRecentFiles();
     }
 
     private void ShowToast(string message)
