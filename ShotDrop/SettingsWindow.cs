@@ -29,6 +29,18 @@ public sealed class SettingsWindow : Window
         general.Children.Add(Heading("General", "Choose how ShotDrop starts on your computer."));
         var startup = new CheckBox { Content = "Start with Windows", IsChecked = StartupService.IsEnabled(), Margin = new Thickness(0,0,0,20) };
         general.Children.Add(startup);
+        general.Children.Add(new TextBlock { Text = "Popup position", FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0,8,0,8) });
+        general.Children.Add(new TextBlock { Text = "Choose where the floating clipboard window appears on the primary screen.", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#64748B"), Margin = new Thickness(0,0,0,12) });
+        var positions = new[] {
+            (PopupPosition.TopLeft, "Top left"), (PopupPosition.TopCenter, "Top center"), (PopupPosition.TopRight, "Top right"),
+            (PopupPosition.CenterLeft, "Center left"), (PopupPosition.Center, "Center"), (PopupPosition.CenterRight, "Center right"),
+            (PopupPosition.BottomLeft, "Bottom left"), (PopupPosition.BottomCenter, "Bottom center"), (PopupPosition.BottomRight, "Bottom right")
+        };
+        var position = new ComboBox { Width = 260, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10,8,10,8), Margin = new Thickness(0,0,0,16) };
+        foreach (var choice in positions)
+            position.Items.Add(new ComboBoxItem { Content = choice.Item2, Tag = choice.Item1 });
+        position.SelectedItem = position.Items.Cast<ComboBoxItem>().FirstOrDefault(item => (PopupPosition)item.Tag == settings.PopupPosition) ?? position.Items[2];
+        general.Children.Add(position);
         general.Children.Add(new TextBlock { Text = "Your preferences are applied when you save changes.", Foreground = Brush("#64748B"), Margin = new Thickness(0,8,0,0) });
         tabs.Items.Add(new TabItem { Header = "General", Content = new ScrollViewer { Content = general, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         var folderPanel = new StackPanel { Margin = new Thickness(22) };
@@ -194,6 +206,7 @@ public sealed class SettingsWindow : Window
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
             { MessageBox.Show(this, "Could not update Windows startup: " + ex.Message, "ShotDrop Settings"); return; }
             settings.StartWithWindows = startup.IsChecked == true;
+            settings.PopupPosition = (PopupPosition)((ComboBoxItem)position.SelectedItem).Tag;
             settings.FavoriteFolders = folders.ToList();
             settings.FileDragRules = rules.ToList();
             settings.EnableFileDrag = files.IsChecked == true;

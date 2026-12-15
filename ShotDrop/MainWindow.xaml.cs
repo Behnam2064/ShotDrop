@@ -225,6 +225,7 @@ public partial class MainWindow : Window
             LoadFolders(false);
             _popup.RefreshFolders();
             _popup.ClearClipboardContent();
+            PositionPopup();
         }
     }
 
@@ -408,19 +409,34 @@ public partial class MainWindow : Window
     }
 
 
+    private void PositionPopup()
+    {
+        var area = SystemParameters.WorkArea;
+        var width = Math.Min(340, area.Width);
+        var height = Math.Min(650, area.Height);
+        _popup.Width = width;
+        _popup.Height = height;
+        var horizontal = _settings.PopupPosition switch
+        {
+            PopupPosition.TopLeft or PopupPosition.CenterLeft or PopupPosition.BottomLeft => 0,
+            PopupPosition.TopCenter or PopupPosition.Center or PopupPosition.BottomCenter => 1,
+            _ => 2
+        };
+        var vertical = _settings.PopupPosition switch
+        {
+            PopupPosition.CenterLeft or PopupPosition.Center or PopupPosition.CenterRight => 1,
+            PopupPosition.BottomLeft or PopupPosition.BottomCenter or PopupPosition.BottomRight => 2,
+            _ => 0
+        };
+        var x = horizontal == 0 ? area.Left + 20 : horizontal == 1 ? area.Left + (area.Width - width) / 2 : area.Right - width - 20;
+        var y = vertical == 0 ? area.Top + 20 : vertical == 1 ? area.Top + (area.Height - height) / 2 : area.Bottom - height - 20;
+        _popup.Left = Math.Clamp(x, area.Left, area.Right - width);
+        _popup.Top = Math.Clamp(y, area.Top, area.Bottom - height);
+    }
+
     private void ShowPopup()
     {
-        //System tray
-        _popup.Left =
-            SystemParameters.WorkArea.Width
-            - _popup.Width
-            - 20;
-        _popup.Top = 20;
-        /*_popup.Top =
-            SystemParameters.WorkArea.Height
-            - _popup.Height
-            - 20;*/
-
+        PositionPopup();
 
         if (!_popup.IsVisible)
         {
