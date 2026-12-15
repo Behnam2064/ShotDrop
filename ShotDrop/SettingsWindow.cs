@@ -17,6 +17,48 @@ public sealed class SettingsWindow : Window
         // Edit copies so cancelling never changes live settings.
         var rules = new ObservableCollection<FileDragRule>(settings.FileDragRules!.Select(r =>
             new FileDragRule { Name = r.Name, Extensions = r.Extensions, Pattern = r.Pattern, IsEnabled = r.IsEnabled }));
+        var folders = new ObservableCollection<FavoriteFolder>(settings.FavoriteFolders.Select(f =>
+            new FavoriteFolder { Name = f.Name, Path = f.Path, IsDefault = f.IsDefault }));
+        var tabs = new TabControl();
+        var general = new StackPanel { Margin = new Thickness(20) };
+        var startup = new CheckBox { Content = "Start with Windows", IsChecked = StartupService.IsEnabled(), Margin = new Thickness(0,0,0,20) };
+        general.Children.Add(startup);
+        general.Children.Add(new TextBlock { Text = "Favorite folders", FontSize = 18, Margin = new Thickness(0,0,0,10) });
+        var folderList = new ListBox { ItemsSource = folders, Height = 220 };
+        general.Children.Add(folderList);
+        var defaultLabel = new TextBlock { Margin = new Thickness(0,10,0,10) };
+        void UpdateDefaultLabel() => defaultLabel.Text = "Default folder: " + (folders.FirstOrDefault(f => f.IsDefault)?.Name ?? "None");
+        UpdateDefaultLabel();
+        general.Children.Add(defaultLabel);
+        var folderButtons = new StackPanel { Orientation = Orientation.Horizontal };
+        general.Children.Add(folderButtons);
+        void FolderButton(string label, RoutedEventHandler action)
+        {
+            var button = new Button { Content = label, Padding = new Thickness(12,6,12,6), Margin = new Thickness(0,0,8,0) };
+            button.Click += action; folderButtons.Children.Add(button);
+        }
+        FolderButton("Add folder", (_, _) => {
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog();
+            if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            if (folders.Any(f => string.Equals(f.Path, dialog.SelectedPath, StringComparison.OrdinalIgnoreCase))) return;
+            var name = System.IO.Path.GetFileName(dialog.SelectedPath);
+            var folder = new FavoriteFolder { Name = string.IsNullOrEmpty(name) ? dialog.SelectedPath : name,
+                Path = dialog.SelectedPath, IsDefault = folders.Count == 0 };
+            folders.Add(folder); folderList.SelectedItem = folder; UpdateDefaultLabel();
+        });
+        FolderButton("Remove selected", (_, _) => {
+            if (folderList.SelectedItem is not FavoriteFolder folder) return;
+            folders.Remove(folder);
+            if (folder.IsDefault && folders.Count > 0) folders[0].IsDefault = true;
+            UpdateDefaultLabel();
+        });
+        FolderButton("Set as default", (_, _) => {
+            if (folderList.SelectedItem is not FavoriteFolder folder) return;
+            foreach (var item in folders) item.IsDefault = ReferenceEquals(item, folder);
+            UpdateDefaultLabel();
+        });
+        general.Children.Add(new TextBlock { Text = "Changes in both tabs are applied with Save.", Margin = new Thickness(0,20,0,0) });
+        tabs.Items.Add(new TabItem { Header = "General", Content = general });
         var panel = new DockPanel { Margin = new Thickness(24) };
         var header = new StackPanel();
         DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
@@ -135,6 +177,14 @@ public sealed class SettingsWindow : Window
                 rule.Extensions = string.Join(", ", parsed);
                 rule.Name = rule.Name.Trim();
             }
+            try
+            {
+                if (startup.IsChecked == true) StartupService.Enable(); else StartupService.Disable();
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+            { MessageBox.Show(this, "Could not update Windows startup: " + ex.Message, "ShotDrop Settings"); return; }
+            settings.StartWithWindows = startup.IsChecked == true;
+            settings.FavoriteFolders = folders.ToList();
             settings.FileDragRules = rules.ToList();
             settings.EnableFileDrag = files.IsChecked == true;
             settings.EnableTextDrag = text.IsChecked == true;
@@ -142,6 +192,13 @@ public sealed class SettingsWindow : Window
             DialogResult = true;
         });
         AddButton("Cancel", (_, _) => { DialogResult = false; });
-        panel.Children.Add(grid); Content = panel;
+        panel.Children.Add(grid);
+        // Keep Save and Cancel visible for both settings tabs.
+        footer.Children.Remove(buttons);
+        var layout = new DockPanel();
+        buttons.Margin = new Thickness(24,8,24,16);
+        DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
+        tabs.Items.Add(new TabItem { Header = "Clipboard rules", Content = panel });
+        layout.Children.Add(tabs); Content = layout;
     }
 }

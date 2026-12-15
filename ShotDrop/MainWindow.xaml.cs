@@ -54,29 +54,6 @@ public partial class MainWindow : Window
         Closed += MainWindow_Closed;
     }
 
-    private void SetDefaultFolder_Click(
-    object sender,
-    RoutedEventArgs e)
-    {
-        if (FoldersList.SelectedItem
-            is not FavoriteFolder selected)
-        {
-            return;
-        }
-
-        foreach (var folder in _folders)
-        {
-            folder.IsDefault = false;
-        }
-
-        selected.IsDefault = true;
-
-        FoldersList.Items.Refresh();
-
-        PersistFolders();
-
-    }
-
     private void ShowMainWindow()
     {
         Show();
@@ -168,7 +145,7 @@ public partial class MainWindow : Window
         ShowPopup();
     }
 
-    private void LoadFolders()
+    private void LoadFolders(bool initializeDefaults = true)
     {
         _folders.Clear();
 
@@ -177,7 +154,7 @@ public partial class MainWindow : Window
             _folders.Add(folder);
         }
 
-        if (_folders.Count == 0)
+        if (initializeDefaults && _folders.Count == 0)
         {
             _folders.Add(new FavoriteFolder
             {
@@ -209,70 +186,9 @@ public partial class MainWindow : Window
 
         _popup.RefreshFolders();
     }
-    private void AddFolder_Click(
-    object sender,
-    RoutedEventArgs e)
-    {
-        using var dialog =
-            new System.Windows.Forms.FolderBrowserDialog();
-
-        if (dialog.ShowDialog() !=
-            System.Windows.Forms.DialogResult.OK)
-        {
-            return;
-        }
-
-        var folder =
-            new FavoriteFolder
-            {
-                Name = Path.GetFileName(
-                    dialog.SelectedPath),
-
-                Path = dialog.SelectedPath
-            };
-
-        if (IsNullOrEmpty(folder.Name))
-        {
-            folder.Name = $"({folder.Path})";
-        }
-
-        _folders.Add(folder);
-
-        PersistFolders();
-    }
-
-    private void RemoveFolder_Click(
-    object sender,
-    RoutedEventArgs e)
-    {
-        if (FoldersList.SelectedItem
-            is not FavoriteFolder folder)
-        {
-            return;
-        }
-
-        _folders.Remove(folder);
-
-        PersistFolders();
-    }
-
-    private void StartupCheckBox_Checked(
-    object sender,
-    RoutedEventArgs e)
-    {
-        StartupService.Enable();
-    }
-
-    private void StartupCheckBox_Unchecked(
-    object sender,
-    RoutedEventArgs e)
-    {
-        StartupService.Disable();
-    }
-
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        StartupCheckBox.IsChecked = StartupService.IsEnabled();
+
 
         TempFileService.Cleanup();
 
@@ -304,8 +220,12 @@ public partial class MainWindow : Window
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SettingsWindow(_settings) { Owner = this };
-        dialog.ShowDialog();
-        _popup.ClearClipboardContent();
+        if (dialog.ShowDialog() == true)
+        {
+            LoadFolders(false);
+            _popup.RefreshFolders();
+            _popup.ClearClipboardContent();
+        }
     }
 
     private void ReadClipboardImage()
