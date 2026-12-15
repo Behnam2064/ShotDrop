@@ -31,9 +31,9 @@ public sealed class SettingsWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         footer.Children.Add(buttons);
         var grid = new DataGrid { ItemsSource = rules, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false, SelectionMode = DataGridSelectionMode.Single };
-        grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Enabled", Binding = new Binding("IsEnabled") });
+        grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Enabled", Binding = new Binding("IsEnabled") { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged } });
         foreach (var column in new[] { ("Name", "Name"), ("Extensions", "Extensions"), ("Filename Regex", "Pattern") })
-            grid.Columns.Add(new DataGridTextColumn { Header = column.Item1, Binding = new Binding(column.Item2), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+            grid.Columns.Add(new DataGridTextColumn { Header = column.Item1, Binding = new Binding(column.Item2) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
         var tester = new GroupBox { Header = "Test rules", Margin = new Thickness(0,12,0,4) };
         var testPanel = new StackPanel { Margin = new Thickness(10) };
         tester.Content = testPanel;
@@ -41,13 +41,10 @@ public sealed class SettingsWindow : Window
         testPanel.Children.Add(new TextBlock { Text = "Enter a filename, including its extension. No existing file is required." });
         var filename = new TextBox { Margin = new Thickness(0,6,0,6) };
         testPanel.Children.Add(filename);
-        var test = new Button { Content = "Test filename", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12,4,12,4) };
-        testPanel.Children.Add(test);
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,8,0,0) };
         testPanel.Children.Add(new ScrollViewer { Content = result, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        filename.TextChanged += (_, _) => result.Text = "";
-        test.Click += (_, _) => {
-            if (!grid.CommitEdit(DataGridEditingUnit.Cell, true) || !grid.CommitEdit(DataGridEditingUnit.Row, true)) return;
+        void UpdateTest()
+        {
             var name = filename.Text.Trim();
             if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 || name is "." or "..")
             { result.Text = "Enter a valid filename, without a folder path."; return; }
@@ -71,7 +68,34 @@ public sealed class SettingsWindow : Window
                 + "\nMatching enabled rules: " + (matching.Count == 0 ? "None" : string.Join(", ", matching))
                 + (problems.Count == 0 ? "" : "\n" + string.Join("\n", problems))
                 + "\nBased on current edits. Actual dragging also requires an existing copied file.";
+        }
+        var testTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        void ScheduleTest()
+        {
+            testTimer.Stop();
+            result.Text = "Updating…";
+            testTimer.Start();
+        }
+        testTimer.Tick += (_, _) => { testTimer.Stop(); UpdateTest(); };
+        System.ComponentModel.PropertyChangedEventHandler ruleChanged = (_, _) => ScheduleTest();
+        var watched = new HashSet<FileDragRule>();
+        void WatchRules()
+        {
+            foreach (var removed in watched.Where(r => !rules.Contains(r)).ToArray())
+            { removed.PropertyChanged -= ruleChanged; watched.Remove(removed); }
+            foreach (var rule in rules)
+                if (watched.Add(rule)) rule.PropertyChanged += ruleChanged;
+        }
+        WatchRules();
+        rules.CollectionChanged += (_, _) => { WatchRules(); ScheduleTest(); };
+        filename.TextChanged += (_, _) => ScheduleTest();
+        files.Checked += (_, _) => ScheduleTest();
+        files.Unchecked += (_, _) => ScheduleTest();
+        Closed += (_, _) => {
+            testTimer.Stop();
+            foreach (var rule in watched) rule.PropertyChanged -= ruleChanged;
         };
+        UpdateTest();
         void AddButton(string label, RoutedEventHandler action)
         {
             var button = new Button { Content = label, Padding = new Thickness(16,6,16,6), Margin = new Thickness(0,0,8,0) };
