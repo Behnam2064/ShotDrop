@@ -8,6 +8,10 @@ public sealed class AppSettings
 
     public bool EnableFileDrag { get; set; }
 
+    public string AllowedFileExtensions { get; set; } = "";
+
+    public string FileNamePattern { get; set; } = "";
+
     public bool EnableTextDrag { get; set; }
 
     public bool StartWithWindows { get; set; }

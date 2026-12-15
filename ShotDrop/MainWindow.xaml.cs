@@ -318,7 +318,7 @@ public partial class MainWindow : Window
     {
         if (_settings.EnableFileDrag && Clipboard.ContainsFileDropList())
         {
-            var files = Clipboard.GetFileDropList().Cast<string>().Where(File.Exists).ToArray();
+            var files = Clipboard.GetFileDropList().Cast<string>().Where(path => FileDragFilter.Matches(path, _settings)).ToArray();
             if (files.Length > 0) { _popup.UpdateClipboardContent(files, null); ShowPopup(); }
             return;
         }

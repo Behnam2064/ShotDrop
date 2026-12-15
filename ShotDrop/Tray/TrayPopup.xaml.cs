@@ -1,4 +1,4 @@
-using ShotDrop.Models;
+﻿using ShotDrop.Models;
 using ShotDrop.Services;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -43,7 +43,7 @@ public partial class TrayPopup : Window
         var data = new DataObject();
         if (_clipboardFiles != null && Settings?.EnableFileDrag == true)
         {
-            var files = _clipboardFiles.Where(File.Exists).ToArray();
+            var files = _clipboardFiles.Where(path => Settings != null && FileDragFilter.Matches(path, Settings)).ToArray();
             if (files.Length == 0) return;
             data.SetData(DataFormats.FileDrop, files);
         }
