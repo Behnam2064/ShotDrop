@@ -58,11 +58,11 @@ public partial class TrayPopup : Window
             data.SetData(DataFormats.UnicodeText, _clipboardText, true);
             data.SetData(DataFormats.Text, _clipboardText, true);
             data.SetData(DataFormats.StringFormat, _clipboardText, true);
-            var directory = Path.Combine(Path.GetTempPath(), "ShotDrop", "TextDrags");
+            var directory = Path.Combine(Path.GetTempPath(), "ShotDrop", "TextDrags", Guid.NewGuid().ToString("N"));
             try
             {
                 Directory.CreateDirectory(directory);
-                var path = Path.Combine(directory, $"ShotDrop_{Guid.NewGuid():N}.txt");
+                var path = Path.Combine(directory, CreateTextFileName(_clipboardText));
                 File.WriteAllText(path, _clipboardText, new System.Text.UTF8Encoding(true));
                 data.SetData(DataFormats.FileDrop, new[] { path });
             }
@@ -74,6 +74,27 @@ public partial class TrayPopup : Window
         }
         else return;
         RunDrag(ClipboardPreview, data);
+    }
+
+    private static string CreateTextFileName(string text)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(text.Select(c => invalid.Contains(c) || char.IsControl(c) ? ' ' : c).ToArray());
+        var words = cleaned.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(6);
+        var name = string.Join(" ", words);
+        if (name.Length > 80)
+        {
+            name = name[..80];
+            if (char.IsHighSurrogate(name[^1])) name = name[..^1];
+        }
+        name = name.Trim().TrimEnd('.', ' ');
+        if (string.IsNullOrWhiteSpace(name)) name = "Text";
+        var stem = name.Split('.')[0].TrimEnd();
+        var reserved = new[] { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$" };
+        if (reserved.Contains(stem, StringComparer.OrdinalIgnoreCase)
+            || System.Text.RegularExpressions.Regex.IsMatch(stem, @"^(COM|LPT)[1-9¹²³]$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            name = "_" + name;
+        return name + ".txt";
     }
 
     public BitmapSource? CurrentImage { get; set; }
