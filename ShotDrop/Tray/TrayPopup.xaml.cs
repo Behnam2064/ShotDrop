@@ -1,4 +1,4 @@
-﻿using ShotDrop.Models;
+using ShotDrop.Models;
 using ShotDrop.Services;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -12,6 +12,67 @@ namespace ShotDrop.Tray;
 
 public partial class TrayPopup : Window
 {
+    private string[]? _clipboardFiles;
+    private string? _clipboardText;
+
+    public void ClearClipboardContent()
+    {
+        _clipboardFiles = null;
+        _clipboardText = null;
+        ClipboardPreview.Visibility = Visibility.Collapsed;
+        PreviewImage.Visibility = Visibility.Visible;
+    }
+
+    public void UpdateClipboardContent(string[]? files, string? text)
+    {
+        _clipboardFiles = files;
+        _clipboardText = text;
+        _currentImage = null;
+        CurrentImage = null;
+        PreviewImage.Source = null;
+        PreviewImage.Visibility = Visibility.Collapsed;
+        ClipboardPreview.Text = files != null
+            ? "Drag files\n" + string.Join("\n", files.Select(Path.GetFileName))
+            : "Drag as text\n" + (text?.Length > 600 ? text[..600] + "…" : text);
+        ClipboardPreview.Visibility = Visibility.Visible;
+    }
+
+    private void ClipboardPreview_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        var data = new DataObject();
+        if (_clipboardFiles != null && Settings?.EnableFileDrag == true)
+        {
+            var files = _clipboardFiles.Where(File.Exists).ToArray();
+            if (files.Length == 0) return;
+            data.SetData(DataFormats.FileDrop, files);
+        }
+        else if (_clipboardText != null && Settings?.EnableTextDrag == true)
+        {
+            // Editors accept text; Explorer and desktop accept the UTF-8 file fallback.
+            data.SetData(DataFormats.UnicodeText, _clipboardText, true);
+            data.SetData(DataFormats.Text, _clipboardText, true);
+            data.SetData(DataFormats.StringFormat, _clipboardText, true);
+            var directory = Path.Combine(Path.GetTempPath(), "ShotDrop", "TextDrags");
+            try
+            {
+                Directory.CreateDirectory(directory);
+                var path = Path.Combine(directory, $"ShotDrop_{Guid.NewGuid():N}.txt");
+                File.WriteAllText(path, _clipboardText, new System.Text.UTF8Encoding(true));
+                data.SetData(DataFormats.FileDrop, new[] { path });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Text dragging remains available if a temporary file cannot be created.
+                Debug.WriteLine(ex);
+            }
+        }
+        else return;
+        _hideTimer.Stop();
+        try { DragDrop.DoDragDrop(ClipboardPreview, data, DragDropEffects.Copy); }
+        finally { RestartAutoHide(); }
+    }
+
     public BitmapSource? CurrentImage { get; set; }
 
     private readonly DispatcherTimer _hideTimer;
@@ -135,6 +196,7 @@ public partial class TrayPopup : Window
 
     public void UpdateImage(BitmapSource image)
     {
+        ClearClipboardContent();
         _currentImage = image;
 
         CurrentImage = image;
@@ -410,6 +472,8 @@ public partial class TrayPopup : Window
             return;
         }
 
+        ClearClipboardContent();
+        CurrentImage = item.Image;
         _currentImage =
             item.Image;
 
@@ -447,7 +511,9 @@ public partial class TrayPopup : Window
             return;
         }
 
+        ClearClipboardContent();
         var next = Screenshots[0];
+        CurrentImage = next.Image;
 
         _currentImage =
             next.Image;

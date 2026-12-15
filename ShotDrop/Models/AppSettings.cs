@@ -6,6 +6,10 @@ public sealed class AppSettings
 
     public List<RecentFile> RecentFiles { get; set; } = [];
 
+    public bool EnableFileDrag { get; set; }
+
+    public bool EnableTextDrag { get; set; }
+
     public bool StartWithWindows { get; set; }
 }
 

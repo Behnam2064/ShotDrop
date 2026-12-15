@@ -48,9 +48,12 @@
                     BorderThickness="1"
                     CornerRadius="4">
 
+                <Grid>
+                <TextBlock x:Name="ClipboardPreview" Visibility="Collapsed" TextWrapping="Wrap" Padding="12" Background="WhiteSmoke" MouseMove="ClipboardPreview_MouseMove"/>
                 <Image x:Name="PreviewImage"
                        Stretch="Uniform"
                        MouseMove="PreviewImage_MouseMove"/>
+                </Grid>
 
             </Border>
 

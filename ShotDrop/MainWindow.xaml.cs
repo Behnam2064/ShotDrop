@@ -108,6 +108,9 @@ public partial class MainWindow : Window
         };
 
         menu.Items.Add(openItem);
+        var settingsItem = new MenuItem { Header = "Settings" };
+        settingsItem.Click += Settings_Click;
+        menu.Items.Add(settingsItem);
 
 
         exitItem.Click += (_, _) =>
@@ -298,8 +301,34 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(ReadClipboardImage);
     }
 
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsWindow(_settings) { Owner = this };
+        dialog.ShowDialog();
+        _popup.ClearClipboardContent();
+    }
+
     private void ReadClipboardImage()
     {
+        try { ReadClipboardContent(); }
+        catch (System.Runtime.InteropServices.COMException) { }
+    }
+
+    private void ReadClipboardContent()
+    {
+        if (_settings.EnableFileDrag && Clipboard.ContainsFileDropList())
+        {
+            var files = Clipboard.GetFileDropList().Cast<string>().Where(File.Exists).ToArray();
+            if (files.Length > 0) { _popup.UpdateClipboardContent(files, null); ShowPopup(); }
+            return;
+        }
+        if (!Clipboard.ContainsImage() && _settings.EnableTextDrag && Clipboard.ContainsText())
+        {
+            var text = Clipboard.GetText();
+            if (text.Length > 0) { _popup.UpdateClipboardContent(null, text); ShowPopup(); }
+            return;
+        }
+
         if (!Clipboard.ContainsImage())
             return;
 
