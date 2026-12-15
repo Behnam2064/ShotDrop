@@ -12,6 +12,7 @@ namespace ShotDrop.Tray;
 
 public partial class TrayPopup : Window
 {
+    private bool _isDragging;
     private string[]? _clipboardFiles;
     private string? _clipboardText;
 
@@ -72,9 +73,7 @@ public partial class TrayPopup : Window
             }
         }
         else return;
-        _hideTimer.Stop();
-        try { DragDrop.DoDragDrop(ClipboardPreview, data, DragDropEffects.Copy); }
-        finally { RestartAutoHide(); }
+        RunDrag(ClipboardPreview, data);
     }
 
     public BitmapSource? CurrentImage { get; set; }
@@ -115,8 +114,19 @@ public partial class TrayPopup : Window
         {
             _hideTimer.Stop();
 
+            if (IsMouseOver || _isDragging || Mouse.LeftButton == MouseButtonState.Pressed)
+            {
+                RestartAutoHide();
+                return;
+            }
             Hide();
         };
+        MouseEnter += (_, _) => _hideTimer.Stop();
+        MouseLeave += (_, _) => RestartAutoHide();
+        PreviewMouseDown += (_, _) => RestartAutoHide();
+        PreviewMouseWheel += (_, _) => RestartAutoHide();
+        PreviewKeyDown += (_, _) => RestartAutoHide();
+        IsVisibleChanged += (_, _) => { if (IsVisible) RestartAutoHide(); else _hideTimer.Stop(); };
 
         PreviewKeyDown += TrayPopup_PreviewKeyDown;
 
@@ -175,7 +185,26 @@ public partial class TrayPopup : Window
     public void RestartAutoHide()
     {
         _hideTimer.Stop();
-        _hideTimer.Start();
+        if (IsVisible && !IsMouseOver && !_isDragging) _hideTimer.Start();
+    }
+
+    private DragDropEffects RunDrag(DependencyObject source, DataObject data)
+    {
+        if (_isDragging) return DragDropEffects.None;
+        _isDragging = true;
+        _hideTimer.Stop();
+        var effect = DragDropEffects.None;
+        try
+        {
+            effect = DragDrop.DoDragDrop(source, data, DragDropEffects.Copy);
+            return effect;
+        }
+        finally
+        {
+            _isDragging = false;
+            if (effect != DragDropEffects.None && (Settings?.HidePopupAfterDrag ?? true)) Hide();
+            else RestartAutoHide();
+        }
     }
 
 
@@ -223,10 +252,7 @@ public partial class TrayPopup : Window
             DataFormats.FileDrop,
             new[] { file });
 
-        _hideTimer.Stop();
-        DragDropEffects effect;
-        try { effect = DragDrop.DoDragDrop(this, data, DragDropEffects.Copy); }
-        finally { RestartAutoHide(); }
+        var effect = RunDrag(this, data);
 
         if (effect != DragDropEffects.None)
         {

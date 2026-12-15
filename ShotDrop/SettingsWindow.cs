@@ -41,6 +41,9 @@ public sealed class SettingsWindow : Window
             position.Items.Add(new ComboBoxItem { Content = choice.Item2, Tag = choice.Item1 });
         position.SelectedItem = position.Items.Cast<ComboBoxItem>().FirstOrDefault(item => (PopupPosition)item.Tag == settings.PopupPosition) ?? position.Items[2];
         general.Children.Add(position);
+        var hideAfterDrag = new CheckBox { Content = "Hide popup after a successful drag", IsChecked = settings.HidePopupAfterDrag, Margin = new Thickness(0,8,0,12) };
+        general.Children.Add(hideAfterDrag);
+        general.Children.Add(new TextBlock { Text = "Auto-hide pauses while the pointer is over the popup or a drag is in progress.", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#64748B"), Margin = new Thickness(0,0,0,12) });
         general.Children.Add(new TextBlock { Text = "Your preferences are applied when you save changes.", Foreground = Brush("#64748B"), Margin = new Thickness(0,8,0,0) });
         tabs.Items.Add(new TabItem { Header = "General", Content = new ScrollViewer { Content = general, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         var folderPanel = new StackPanel { Margin = new Thickness(22) };
@@ -206,6 +209,7 @@ public sealed class SettingsWindow : Window
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
             { MessageBox.Show(this, "Could not update Windows startup: " + ex.Message, "ShotDrop Settings"); return; }
             settings.StartWithWindows = startup.IsChecked == true;
+            settings.HidePopupAfterDrag = hideAfterDrag.IsChecked == true;
             settings.PopupPosition = (PopupPosition)((ComboBoxItem)position.SelectedItem).Tag;
             settings.FavoriteFolders = folders.ToList();
             settings.FileDragRules = rules.ToList();

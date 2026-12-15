@@ -16,6 +16,8 @@ public sealed class AppSettings
 
     public bool EnableTextDrag { get; set; }
 
+    public bool HidePopupAfterDrag { get; set; } = true;
+
     public PopupPosition PopupPosition { get; set; } = PopupPosition.TopRight;
 
     public bool StartWithWindows { get; set; }
