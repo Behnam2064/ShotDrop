@@ -31,6 +31,14 @@ public sealed class SettingsWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         footer.Children.Add(buttons);
         var grid = new DataGrid { ItemsSource = rules, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false, SelectionMode = DataGridSelectionMode.Single };
+        var matchBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 252, 231));
+        var cellStyle = new Style(typeof(DataGridCell));
+        var matchTrigger = new DataTrigger { Binding = new Binding(nameof(FileDragRule.IsTestMatch)), Value = true };
+        matchTrigger.Setters.Add(new Setter(Control.BackgroundProperty, matchBrush));
+        matchTrigger.Setters.Add(new Setter(Control.ForegroundProperty, System.Windows.Media.Brushes.DarkGreen));
+        matchTrigger.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, "This enabled rule matches the test filename."));
+        cellStyle.Triggers.Add(matchTrigger);
+        grid.CellStyle = cellStyle;
         grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Enabled", Binding = new Binding("IsEnabled") { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged } });
         foreach (var column in new[] { ("Name", "Name"), ("Extensions", "Extensions"), ("Filename Regex", "Pattern") })
             grid.Columns.Add(new DataGridTextColumn { Header = column.Item1, Binding = new Binding(column.Item2) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
@@ -38,13 +46,14 @@ public sealed class SettingsWindow : Window
         var testPanel = new StackPanel { Margin = new Thickness(10) };
         tester.Content = testPanel;
         footer.Children.Insert(0, tester);
-        testPanel.Children.Add(new TextBlock { Text = "Enter a filename, including its extension. No existing file is required." });
+        testPanel.Children.Add(new TextBlock { Text = "Enter a filename, including its extension. No existing file is required. Matching enabled rules are highlighted in green." });
         var filename = new TextBox { Margin = new Thickness(0,6,0,6) };
         testPanel.Children.Add(filename);
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,8,0,0) };
         testPanel.Children.Add(new ScrollViewer { Content = result, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         void UpdateTest()
         {
+            foreach (var rule in rules) rule.IsTestMatch = false;
             var name = filename.Text.Trim();
             if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 || name is "." or "..")
             { result.Text = "Enter a valid filename, without a folder path."; return; }
@@ -57,7 +66,11 @@ public sealed class SettingsWindow : Window
                 {
                     if (!string.IsNullOrWhiteSpace(rule.Pattern))
                         FileDragFilter.CreateRegex(rule.Pattern).IsMatch(name);
-                    if (FileDragFilter.MatchesRule(name, rule)) matching.Add(label);
+                    if (FileDragFilter.MatchesRule(name, rule))
+                    {
+                        rule.IsTestMatch = true;
+                        matching.Add(label);
+                    }
                 }
                 catch (ArgumentException) { problems.Add($"Invalid regex: {label}"); }
                 catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { problems.Add($"Regex timed out: {label}"); }
@@ -73,11 +86,14 @@ public sealed class SettingsWindow : Window
         void ScheduleTest()
         {
             testTimer.Stop();
+            foreach (var rule in rules) rule.IsTestMatch = false;
             result.Text = "Updating…";
             testTimer.Start();
         }
         testTimer.Tick += (_, _) => { testTimer.Stop(); UpdateTest(); };
-        System.ComponentModel.PropertyChangedEventHandler ruleChanged = (_, _) => ScheduleTest();
+        System.ComponentModel.PropertyChangedEventHandler ruleChanged = (_, args) => {
+            if (args.PropertyName != nameof(FileDragRule.IsTestMatch)) ScheduleTest();
+        };
         var watched = new HashSet<FileDragRule>();
         void WatchRules()
         {

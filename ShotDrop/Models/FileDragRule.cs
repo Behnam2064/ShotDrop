@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 namespace ShotDrop.Models;
 
@@ -12,6 +12,9 @@ public sealed class FileDragRule : INotifyPropertyChanged
     public string Extensions { get => _extensions; set => Set(ref _extensions, value); }
     public string Pattern { get => _pattern; set => Set(ref _pattern, value); }
     public bool IsEnabled { get => _isEnabled; set => Set(ref _isEnabled, value); }
+    private bool _isTestMatch;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsTestMatch { get => _isTestMatch; set => Set(ref _isTestMatch, value); }
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
