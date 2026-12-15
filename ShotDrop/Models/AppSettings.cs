@@ -6,6 +6,8 @@ public sealed class AppSettings
 
     public List<RecentFile> RecentFiles { get; set; } = [];
 
+    public List<FileDragRule>? FileDragRules { get; set; }
+
     public bool EnableFileDrag { get; set; }
 
     public string AllowedFileExtensions { get; set; } = "";

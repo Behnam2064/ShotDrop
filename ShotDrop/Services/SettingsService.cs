@@ -27,8 +27,9 @@ public static class SettingsService
             var json =
                 File.ReadAllText(SettingsFile);
 
-            return JsonSerializer.Deserialize<AppSettings>(json)
-                   ?? new AppSettings();
+            var settings = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+            FileDragFilter.EnsureRules(settings);
+            return settings;
         }
         catch
         {
