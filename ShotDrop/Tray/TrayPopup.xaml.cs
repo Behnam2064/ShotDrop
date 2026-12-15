@@ -20,7 +20,8 @@ public partial class TrayPopup : Window
         _clipboardFiles = null;
         _clipboardText = null;
         ClipboardPreview.Visibility = Visibility.Collapsed;
-        PreviewImage.Visibility = Visibility.Visible;
+        PreviewImage.Visibility = _currentImage == null ? Visibility.Collapsed : Visibility.Visible;
+        EmptyPreview.Visibility = _currentImage == null ? Visibility.Visible : Visibility.Collapsed;
         FoldersSection.Visibility = Visibility.Visible;
     }
 
@@ -32,6 +33,7 @@ public partial class TrayPopup : Window
         CurrentImage = null;
         PreviewImage.Source = null;
         PreviewImage.Visibility = Visibility.Collapsed;
+        EmptyPreview.Visibility = Visibility.Collapsed;
         FoldersSection.Visibility = Visibility.Collapsed;
         ClipboardPreview.Text = files != null
             ? "Drag files\n" + string.Join("\n", files.Select(Path.GetFileName))
@@ -102,6 +104,7 @@ public partial class TrayPopup : Window
     {
         
         InitializeComponent();
+        PreviewImage.Visibility = Visibility.Collapsed;
 
         _hideTimer = new DispatcherTimer();
 
@@ -179,10 +182,9 @@ public partial class TrayPopup : Window
 
     public void UpdateImage(BitmapSource image)
     {
-        ClearClipboardContent();
         _currentImage = image;
-
         CurrentImage = image;
+        ClearClipboardContent();
 
         PreviewImage.Source = image;
     }
@@ -431,10 +433,9 @@ public partial class TrayPopup : Window
             return;
         }
 
-        ClearClipboardContent();
         CurrentImage = item.Image;
-        _currentImage =
-            item.Image;
+        _currentImage = item.Image;
+        ClearClipboardContent();
 
         PreviewImage.Source =
             item.Image;
@@ -466,16 +467,16 @@ public partial class TrayPopup : Window
             _currentImage = null;
             CurrentImage = null;
             PreviewImage.Source = null;
+            ClearClipboardContent();
 
             return;
         }
 
-        ClearClipboardContent();
         var next = Screenshots[0];
         CurrentImage = next.Image;
 
-        _currentImage =
-            next.Image;
+        _currentImage = next.Image;
+        ClearClipboardContent();
 
         PreviewImage.Source =
             next.Image;

@@ -48,6 +48,7 @@ public partial class MainWindow : Window
 
         _settings = SettingsService.Load();
         _popup.Settings = _settings;
+        _popup.SizeChanged += (_, _) => PositionPopup();
         LoadFolders();
 
         Loaded += MainWindow_Loaded;
@@ -413,9 +414,9 @@ public partial class MainWindow : Window
     {
         var area = SystemParameters.WorkArea;
         var width = Math.Min(320, area.Width);
-        var height = Math.Min(420, area.Height);
+        _popup.MaxHeight = area.Height;
         _popup.Width = width;
-        _popup.Height = height;
+        var height = Math.Min(_popup.ActualHeight, area.Height);
         var horizontal = _settings.PopupPosition switch
         {
             PopupPosition.TopLeft or PopupPosition.CenterLeft or PopupPosition.BottomLeft => 0,
@@ -446,6 +447,8 @@ public partial class MainWindow : Window
             _popup.Focus();
         }
 
+        _popup.UpdateLayout();
+        PositionPopup();
         _popup.RestartAutoHide();
     }
 }
