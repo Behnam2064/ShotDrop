@@ -11,7 +11,12 @@ public sealed class SettingsWindow : Window
     public SettingsWindow(AppSettings settings)
     {
         Title = "ShotDrop Settings";
-        Width = 850; Height = 740; MinWidth = 680; MinHeight = 650;
+        Width = 1000; Height = 820; MinWidth = 780; MinHeight = 720;
+        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+        FontSize = 13;
+        Background = Brush("#F4F7FB");
+        Foreground = Brush("#172B4D");
+        Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(SettingsStyles);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FileDragFilter.EnsureRules(settings);
         // Edit copies so cancelling never changes live settings.
@@ -19,19 +24,24 @@ public sealed class SettingsWindow : Window
             new FileDragRule { Name = r.Name, Extensions = r.Extensions, Pattern = r.Pattern, IsEnabled = r.IsEnabled }));
         var folders = new ObservableCollection<FavoriteFolder>(settings.FavoriteFolders.Select(f =>
             new FavoriteFolder { Name = f.Name, Path = f.Path, IsDefault = f.IsDefault }));
-        var tabs = new TabControl();
-        var general = new StackPanel { Margin = new Thickness(20) };
+        var tabs = new TabControl { Margin = new Thickness(24,0,24,0), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0) };
+        var general = new StackPanel { Margin = new Thickness(22) };
+        general.Children.Add(Heading("General", "Choose how ShotDrop starts on your computer."));
         var startup = new CheckBox { Content = "Start with Windows", IsChecked = StartupService.IsEnabled(), Margin = new Thickness(0,0,0,20) };
         general.Children.Add(startup);
-        general.Children.Add(new TextBlock { Text = "Favorite folders", FontSize = 18, Margin = new Thickness(0,0,0,10) });
-        var folderList = new ListBox { ItemsSource = folders, Height = 220 };
-        general.Children.Add(folderList);
+        general.Children.Add(new TextBlock { Text = "Your preferences are applied when you save changes.", Foreground = Brush("#64748B"), Margin = new Thickness(0,8,0,0) });
+        tabs.Items.Add(new TabItem { Header = "General", Content = new ScrollViewer { Content = general, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+        var folderPanel = new StackPanel { Margin = new Thickness(22) };
+        folderPanel.Children.Add(Heading("Favorite folders", "Keep your save destinations close at hand."));
+        folderPanel.Children.Add(new TextBlock { Text = "Favorite folders", FontSize = 18, Margin = new Thickness(0,0,0,10) });
+        var folderList = new ListBox { ItemsSource = folders, Height = 300, Padding = new Thickness(8) };
+        folderPanel.Children.Add(folderList);
         var defaultLabel = new TextBlock { Margin = new Thickness(0,10,0,10) };
         void UpdateDefaultLabel() => defaultLabel.Text = "Default folder: " + (folders.FirstOrDefault(f => f.IsDefault)?.Name ?? "None");
         UpdateDefaultLabel();
-        general.Children.Add(defaultLabel);
+        folderPanel.Children.Add(defaultLabel);
         var folderButtons = new StackPanel { Orientation = Orientation.Horizontal };
-        general.Children.Add(folderButtons);
+        folderPanel.Children.Add(folderButtons);
         void FolderButton(string label, RoutedEventHandler action)
         {
             var button = new Button { Content = label, Padding = new Thickness(12,6,12,6), Margin = new Thickness(0,0,8,0) };
@@ -57,12 +67,11 @@ public sealed class SettingsWindow : Window
             foreach (var item in folders) item.IsDefault = ReferenceEquals(item, folder);
             UpdateDefaultLabel();
         });
-        general.Children.Add(new TextBlock { Text = "Changes in both tabs are applied with Save.", Margin = new Thickness(0,20,0,0) });
-        tabs.Items.Add(new TabItem { Header = "General", Content = general });
+        tabs.Items.Add(new TabItem { Header = "Folders", Content = new ScrollViewer { Content = folderPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         var panel = new DockPanel { Margin = new Thickness(24) };
         var header = new StackPanel();
         DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
-        header.Children.Add(new TextBlock { Text = "Clipboard drag and drop", FontSize = 20, Margin = new Thickness(0,0,0,16) });
+        header.Children.Add(Heading("Clipboard & rules", "Control what you can drag from your clipboard."));
         var files = new CheckBox { Content = "Enable dragging copied files", IsChecked = settings.EnableFileDrag, Margin = new Thickness(0,0,0,12) };
         var text = new CheckBox { Content = "Enable dragging copied text", IsChecked = settings.EnableTextDrag, Margin = new Thickness(0,0,0,16) };
         header.Children.Add(files); header.Children.Add(text);
@@ -72,7 +81,7 @@ public sealed class SettingsWindow : Window
         footer.Children.Add(error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         footer.Children.Add(buttons);
-        var grid = new DataGrid { ItemsSource = rules, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false, SelectionMode = DataGridSelectionMode.Single };
+        var grid = new DataGrid { RowHeight = 38, ColumnHeaderHeight = 40, GridLinesVisibility = DataGridGridLinesVisibility.Horizontal, HeadersVisibility = DataGridHeadersVisibility.Column, BorderBrush = Brush("#DCE4EF"), HorizontalGridLinesBrush = Brush("#E8EEF5"), AlternatingRowBackground = Brush("#F8FAFD"), ItemsSource = rules, AutoGenerateColumns = false, CanUserAddRows = false, CanUserDeleteRows = false, SelectionMode = DataGridSelectionMode.Single };
         var matchBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(220, 252, 231));
         var cellStyle = new Style(typeof(DataGridCell));
         var matchTrigger = new DataTrigger { Binding = new Binding(nameof(FileDragRule.IsTestMatch)), Value = true };
@@ -84,12 +93,12 @@ public sealed class SettingsWindow : Window
         grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Enabled", Binding = new Binding("IsEnabled") { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged } });
         foreach (var column in new[] { ("Name", "Name"), ("Extensions", "Extensions"), ("Filename Regex", "Pattern") })
             grid.Columns.Add(new DataGridTextColumn { Header = column.Item1, Binding = new Binding(column.Item2) { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged }, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        var tester = new GroupBox { Header = "Test rules", Margin = new Thickness(0,12,0,4) };
+        var tester = new GroupBox { Header = "Live rule preview", Margin = new Thickness(0,12,0,4) };
         var testPanel = new StackPanel { Margin = new Thickness(10) };
         tester.Content = testPanel;
         footer.Children.Insert(0, tester);
-        testPanel.Children.Add(new TextBlock { Text = "Enter a filename, including its extension. No existing file is required. Matching enabled rules are highlighted in green." });
-        var filename = new TextBox { Margin = new Thickness(0,6,0,6) };
+        testPanel.Children.Add(new TextBlock { Text = "Enter a filename, including its extension. No existing file is required. Matching enabled rules are highlighted in green.", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#64748B") });
+        var filename = new TextBox { Margin = new Thickness(0,10,0,6), ToolTip = "For example: report-2026.pdf", Padding = new Thickness(10,8,10,8) };
         testPanel.Children.Add(filename);
         var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,8,0,0) };
         testPanel.Children.Add(new ScrollViewer { Content = result, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
@@ -118,6 +127,7 @@ public sealed class SettingsWindow : Window
                 catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { problems.Add($"Regex timed out: {label}"); }
             }
             var allowed = files.IsChecked == true && matching.Count > 0;
+            result.Foreground = allowed ? Brush("#166534") : Brush("#475569");
             result.Text = (allowed ? "Can drag: Yes" : "Can drag: No")
                 + (files.IsChecked == true ? "" : " (file dragging is disabled)")
                 + "\nMatching enabled rules: " + (matching.Count == 0 ? "None" : string.Join(", ", matching))
@@ -195,10 +205,66 @@ public sealed class SettingsWindow : Window
         panel.Children.Add(grid);
         // Keep Save and Cancel visible for both settings tabs.
         footer.Children.Remove(buttons);
+                var ruleActions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,0,0,12) };
+        for (var i = 0; i < 2; i++)
+        {
+            var action = (Button)buttons.Children[0];
+            buttons.Children.RemoveAt(0); ruleActions.Children.Add(action);
+        }
+        header.Children.Add(ruleActions);
+        var saveButton = (Button)buttons.Children[0];
+        saveButton.Content = "Save changes";
+        saveButton.Background = Brush("#2563EB"); saveButton.Foreground = System.Windows.Media.Brushes.White;
+        saveButton.BorderBrush = Brush("#2563EB");
         var layout = new DockPanel();
-        buttons.Margin = new Thickness(24,8,24,16);
+        var title = Heading("Settings", "Make ShotDrop work your way.");
+        title.Margin = new Thickness(28,24,28,20);
+        DockPanel.SetDock(title, Dock.Top); layout.Children.Add(title);
+        buttons.Margin = new Thickness(24,16,24,20);
+        buttons.HorizontalAlignment = HorizontalAlignment.Right;
         DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
-        tabs.Items.Add(new TabItem { Header = "Clipboard rules", Content = panel });
+        tabs.Items.Add(new TabItem { Header = "Clipboard & rules", Content = panel });
         layout.Children.Add(tabs); Content = layout;
     }
+    private static System.Windows.Media.Brush Brush(string value) =>
+        (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(value)!;
+
+    private static StackPanel Heading(string title, string description)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0,0,0,18) };
+        panel.Children.Add(new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(new TextBlock { Text = description, Foreground = Brush("#64748B"), Margin = new Thickness(0,6,0,0), TextWrapping = TextWrapping.Wrap });
+        return panel;
+    }
+
+    private const string SettingsStyles = """
+        <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Style TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="Foreground" Value="#243B53"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+              <Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Surface" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.8"/></Trigger>
+                  <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#2563EB"/></Trigger>
+                  <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.45"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate></Setter.Value>
+            </Setter>
+          </Style>
+          <Style TargetType="TabItem">
+            <Setter Property="Padding" Value="20,12"/><Setter Property="FontWeight" Value="SemiBold"/>
+          </Style>
+          <Style TargetType="TextBox"><Setter Property="Padding" Value="6,4"/><Setter Property="BorderBrush" Value="#CBD5E1"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+          <Style TargetType="GroupBox"><Setter Property="Padding" Value="12"/><Setter Property="BorderBrush" Value="#DCE4EF"/><Setter Property="Background" Value="White"/></Style>
+          <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="#EDF2F8"/><Setter Property="Foreground" Value="#475569"/><Setter Property="Padding" Value="10,8"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        </ResourceDictionary>
+        """;
+
 }
