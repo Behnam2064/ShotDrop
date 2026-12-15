@@ -11,7 +11,7 @@ public sealed class SettingsWindow : Window
     public SettingsWindow(AppSettings settings)
     {
         Title = "ShotDrop Settings";
-        Width = 850; Height = 560; MinWidth = 680; MinHeight = 440;
+        Width = 850; Height = 740; MinWidth = 680; MinHeight = 650;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FileDragFilter.EnsureRules(settings);
         // Edit copies so cancelling never changes live settings.
@@ -34,6 +34,44 @@ public sealed class SettingsWindow : Window
         grid.Columns.Add(new DataGridCheckBoxColumn { Header = "Enabled", Binding = new Binding("IsEnabled") });
         foreach (var column in new[] { ("Name", "Name"), ("Extensions", "Extensions"), ("Filename Regex", "Pattern") })
             grid.Columns.Add(new DataGridTextColumn { Header = column.Item1, Binding = new Binding(column.Item2), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        var tester = new GroupBox { Header = "Test rules", Margin = new Thickness(0,12,0,4) };
+        var testPanel = new StackPanel { Margin = new Thickness(10) };
+        tester.Content = testPanel;
+        footer.Children.Insert(0, tester);
+        testPanel.Children.Add(new TextBlock { Text = "Enter a filename, including its extension. No existing file is required." });
+        var filename = new TextBox { Margin = new Thickness(0,6,0,6) };
+        testPanel.Children.Add(filename);
+        var test = new Button { Content = "Test filename", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12,4,12,4) };
+        testPanel.Children.Add(test);
+        var result = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,8,0,0) };
+        testPanel.Children.Add(new ScrollViewer { Content = result, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        filename.TextChanged += (_, _) => result.Text = "";
+        test.Click += (_, _) => {
+            if (!grid.CommitEdit(DataGridEditingUnit.Cell, true) || !grid.CommitEdit(DataGridEditingUnit.Row, true)) return;
+            var name = filename.Text.Trim();
+            if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 || name is "." or "..")
+            { result.Text = "Enter a valid filename, without a folder path."; return; }
+            var matching = new List<string>();
+            var problems = new List<string>();
+            foreach (var rule in rules.Where(r => r.IsEnabled))
+            {
+                var label = string.IsNullOrWhiteSpace(rule.Name) ? "(Unnamed rule)" : rule.Name;
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(rule.Pattern))
+                        FileDragFilter.CreateRegex(rule.Pattern).IsMatch(name);
+                    if (FileDragFilter.MatchesRule(name, rule)) matching.Add(label);
+                }
+                catch (ArgumentException) { problems.Add($"Invalid regex: {label}"); }
+                catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { problems.Add($"Regex timed out: {label}"); }
+            }
+            var allowed = files.IsChecked == true && matching.Count > 0;
+            result.Text = (allowed ? "Can drag: Yes" : "Can drag: No")
+                + (files.IsChecked == true ? "" : " (file dragging is disabled)")
+                + "\nMatching enabled rules: " + (matching.Count == 0 ? "None" : string.Join(", ", matching))
+                + (problems.Count == 0 ? "" : "\n" + string.Join("\n", problems))
+                + "\nBased on current edits. Actual dragging also requires an existing copied file.";
+        };
         void AddButton(string label, RoutedEventHandler action)
         {
             var button = new Button { Content = label, Padding = new Thickness(16,6,16,6), Margin = new Thickness(0,0,8,0) };

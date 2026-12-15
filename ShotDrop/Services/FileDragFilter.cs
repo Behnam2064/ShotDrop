@@ -28,7 +28,7 @@ public static class FileDragFilter
         return settings.FileDragRules!.Any(rule => rule.IsEnabled && MatchesRule(path, rule));
     }
 
-    private static bool MatchesRule(string path, FileDragRule rule)
+    public static bool MatchesRule(string path, FileDragRule rule)
     {
         var extensions = ParseExtensions(rule.Extensions ?? "");
         if (extensions.Length > 0 && !extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
