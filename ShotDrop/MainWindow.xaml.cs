@@ -412,8 +412,8 @@ public partial class MainWindow : Window
     private void PositionPopup()
     {
         var area = SystemParameters.WorkArea;
-        var width = Math.Min(340, area.Width);
-        var height = Math.Min(650, area.Height);
+        var width = Math.Min(320, area.Width);
+        var height = Math.Min(420, area.Height);
         _popup.Width = width;
         _popup.Height = height;
         var horizontal = _settings.PopupPosition switch

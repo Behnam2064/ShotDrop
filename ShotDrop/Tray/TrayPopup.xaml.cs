@@ -21,6 +21,7 @@ public partial class TrayPopup : Window
         _clipboardText = null;
         ClipboardPreview.Visibility = Visibility.Collapsed;
         PreviewImage.Visibility = Visibility.Visible;
+        FoldersSection.Visibility = Visibility.Visible;
     }
 
     public void UpdateClipboardContent(string[]? files, string? text)
@@ -31,6 +32,7 @@ public partial class TrayPopup : Window
         CurrentImage = null;
         PreviewImage.Source = null;
         PreviewImage.Visibility = Visibility.Collapsed;
+        FoldersSection.Visibility = Visibility.Collapsed;
         ClipboardPreview.Text = files != null
             ? "Drag files\n" + string.Join("\n", files.Select(Path.GetFileName))
             : "Drag as text\n" + (text?.Length > 600 ? text[..600] + "…" : text);
@@ -86,14 +88,6 @@ public partial class TrayPopup : Window
         set => FoldersList.ItemsSource = value;
     }
 
-    public IEnumerable<RecentFile>? RecentFiles
-    {
-        get => RecentFilesList.ItemsSource
-            as IEnumerable<RecentFile>;
-
-        set => RecentFilesList.ItemsSource = value;
-    }
-
     public AppSettings? Settings { get; set; }
 
     private readonly DispatcherTimer _toastTimer =
@@ -136,7 +130,7 @@ public partial class TrayPopup : Window
                 Visibility.Collapsed;
         };
 
-        RefreshRecentFiles();
+
     }
 
     private void ShowToast(string message)
@@ -175,17 +169,6 @@ public partial class TrayPopup : Window
         }
     }
 
-    private void RefreshRecentFiles()
-    {
-        var settings =
-            SettingsService.Load();
-
-        RecentFilesList.ItemsSource = null;
-
-        RecentFilesList.ItemsSource =
-            settings.RecentFiles;
-    }
-
     public void RestartAutoHide()
     {
         _hideTimer.Stop();
@@ -202,30 +185,6 @@ public partial class TrayPopup : Window
         CurrentImage = image;
 
         PreviewImage.Source = image;
-    }
-
-    private void RecentFilesList_MouseDoubleClick(
-    object sender,
-    MouseButtonEventArgs e)
-    {
-        if (RecentFilesList.SelectedItem
-            is not RecentFile file)
-        {
-            return;
-        }
-
-        if (!File.Exists(file.FullPath))
-        {
-
-            return;
-        }
-
-        Process.Start(
-            new ProcessStartInfo
-            {
-                FileName = file.FullPath,
-                UseShellExecute = true
-            });
     }
 
     private string GetNewName()
@@ -262,10 +221,10 @@ public partial class TrayPopup : Window
             DataFormats.FileDrop,
             new[] { file });
 
-        var effect = DragDrop.DoDragDrop(
-            this,
-            data,
-            DragDropEffects.Copy);
+        _hideTimer.Stop();
+        DragDropEffects effect;
+        try { effect = DragDrop.DoDragDrop(this, data, DragDropEffects.Copy); }
+        finally { RestartAutoHide(); }
 
         if (effect != DragDropEffects.None)
         {
@@ -407,7 +366,7 @@ public partial class TrayPopup : Window
                 CreatedAt = DateTime.Now
             });
 
-        RefreshRecentFiles();
+
 
         RemoveCurrentScreenshot();
 
@@ -505,7 +464,7 @@ public partial class TrayPopup : Window
         if (Screenshots.Count == 0)
         {
             _currentImage = null;
-
+            CurrentImage = null;
             PreviewImage.Source = null;
 
             return;
