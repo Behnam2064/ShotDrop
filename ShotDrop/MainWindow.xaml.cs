@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private readonly TrayPopup _popup =
         new();
     private readonly AppSettings _settings;
+    private readonly ContextMenu _contextMenu;
 
     public MainWindow()
     {
@@ -53,6 +54,8 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
+
+        _contextMenu = new ContextMenu();
     }
 
     private void ShowMainWindow()
@@ -66,9 +69,9 @@ public partial class MainWindow : Window
         BringIntoView();
     }
 
+
     private void InitializeTray()
     {
-        var menu = new ContextMenu();
 
         var exitItem = new MenuItem
         {
@@ -80,27 +83,45 @@ public partial class MainWindow : Window
             Header = "Open"
         };
 
+        var enableTextDrag = new MenuItem
+        {
+            Header = "Enable draging copied text",
+            IsCheckable = true,
+            IsChecked = _settings.EnableTextDrag
+        };
+
+        enableTextDrag.Click += (_, _) =>
+        {
+            _settings.EnableTextDrag = !_settings.EnableTextDrag;
+            enableTextDrag.IsChecked = _settings.EnableTextDrag;
+            SettingsService.Save(_settings);
+            SettingsChanged();
+        };
+
         openItem.Click += (_, _) =>
         {
             ShowMainWindow();
         };
 
-        menu.Items.Add(openItem);
         var settingsItem = new MenuItem { Header = "Settings" };
         settingsItem.Click += Settings_Click;
-        menu.Items.Add(settingsItem);
 
+        _contextMenu.Items.Add(openItem);
+        _contextMenu.Items.Add(new Separator());
+        _contextMenu.Items.Add(enableTextDrag);
+        _contextMenu.Items.Add(new Separator());
+        _contextMenu.Items.Add(settingsItem);
 
         exitItem.Click += (_, _) =>
         {
             Application.Current.Shutdown();
         };
 
-        menu.Items.Add(exitItem);
+        _contextMenu.Items.Add(exitItem);
 
         _trayIcon = new TaskbarIcon
         {
-            ContextMenu = menu,
+            ContextMenu = _contextMenu,
 
             Icon =
                 SystemIcons.Application,
@@ -223,11 +244,24 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(_settings) { Owner = this };
         if (dialog.ShowDialog() == true)
         {
-            LoadFolders(false);
-            _popup.RefreshFolders();
-            _popup.ClearClipboardContent();
-            PositionPopup();
+            SettingsChanged();
+            foreach (var menu1 in _contextMenu.Items)
+            {
+                var menu = menu1 as MenuItem;
+                if(menu?.Header != null && !IsNullOrEmpty(menu.Header.ToString()) && menu.Header.ToString().ToLower().Contains("draging copied text"))
+                {
+                    menu.IsChecked = _settings.EnableTextDrag;
+                }
+            }
         }
+    }
+
+    private void SettingsChanged()
+    {
+        LoadFolders(false);
+        _popup.RefreshFolders();
+        _popup.ClearClipboardContent();
+        PositionPopup();
     }
 
     private void ReadClipboardImage()
